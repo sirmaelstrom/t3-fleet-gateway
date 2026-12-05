@@ -219,7 +219,7 @@ async function main() {
     const receiverPort = (receiver.address() as { port: number }).port;
     door = createTcpServer((incoming) => {
       tracked(incoming);
-      // Follow AGENTS.md: no reset-on-accept (Node 26 socket initialization can otherwise race it).
+      // No reset-on-accept (enforced by test/invariants.test.ts; Node 26 socket initialization can otherwise race it).
       incoming.once('data', (first: Buffer) => {
         if (destination === undefined) { incoming.resetAndDestroy(); return; }
         incoming.pause();

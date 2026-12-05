@@ -32,5 +32,5 @@ export function isSupportedNode(version: string): boolean {
 export function nodeVersionProblem(version: string): string | undefined {
   if (isSupportedNode(version)) return undefined;
   return `Node.js ${version} is not supported: use 24.22.1 or a later 24.x, or 26.12.1 or newer. `
-    + 'Older releases do not block the compromised eMudhra/emSign intermediate certificates (see docs/security.md).';
+    + 'Older releases do not block the compromised eMudhra/emSign intermediate certificates (CVE-2026-111943).';
 }

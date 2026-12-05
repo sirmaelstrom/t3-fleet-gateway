@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reference workspace probe for hosts[].workspaceProbeCommand (docs/configuration.md, "Workspace probe").
+// Reference workspace probe for hosts[].workspaceProbeCommand (see src/jobs/workspace.ts).
 // Reads one JSON object on stdin: { root, baseRef?, startFromOrigin, requireGit }. Prints one JSON object:
 // { kind: 'git' | 'root', root } where root is the canonical path. Exits nonzero (stderr is discarded) when the
 // folder is unusable. Run it on the host that owns the folder (for example through ssh: exit 255 means ssh failed).

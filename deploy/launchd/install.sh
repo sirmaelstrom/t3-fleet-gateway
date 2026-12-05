@@ -90,7 +90,7 @@ esac
 if [[ "$T3_BIN" == */runtime/versions/* ]]; then
   echo "install.sh: warning: T3_BIN ($T3_BIN) is inside one T3 version's directory. After T3 updates itself the" \
     "service keeps running that old t3 to renew its T3 credential, and renewal fails if the directory is removed." \
-    "Set T3_BIN to a t3 that follows T3's updates (see docs/operations.md, \"A t3 that follows T3's updates\")." >&2
+    "Set T3_BIN to a stable t3 wrapper or symlink that follows T3's updates." >&2
 fi
 
 if [[ "${1:-}" == "--dry-run" ]]; then

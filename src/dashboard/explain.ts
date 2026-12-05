@@ -21,7 +21,7 @@ const HOST_ERRORS: Record<string, string> = {
 
 export function explainHostError(code: string | null): string {
   if (code === null) return 'The check failed.';
-  return HOST_ERRORS[code] ?? 'The check failed with this code. See docs/operations.md or run doctor for details.';
+  return HOST_ERRORS[code] ?? 'The check failed with this code. Run doctor for details.';
 }
 
 const RENEWAL_ERRORS: Record<string, string> = {

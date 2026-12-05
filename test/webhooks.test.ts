@@ -777,7 +777,7 @@ describe('webhook transport safety and operator checks', () => {
 
   test('a network reset after request arrival retries the same event with no raw socket diagnostics', async (t) => {
     const sink = await receiver(t);
-    // Reset after the request arrives, as required by AGENTS.md for the Node 26/macOS socket race.
+    // Reset after the request arrives (enforced by test/invariants.test.ts for the Node 26/macOS socket race).
     sink.respond((_entry, response) => response.socket?.destroy());
     const h = await harness(t, [subscription(sink.url)]);
     const job = await startJob(h.agent);

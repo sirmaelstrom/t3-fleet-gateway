@@ -2,7 +2,7 @@
  * Live end-to-end check against a running gateway and a real T3 host. Not part of `npm test`.
  * Acts as an agent: registers, is approved with an operator-minted code (Operate), exchanges the
  * code, then drives two small jobs through the work_* tools. Prints a pass/fail transcript with ids
- * and states only: no tokens, codes or worker output. See docs/operations.md, "Live end-to-end check".
+ * and states only: no tokens, codes or worker output.
  *
  *   T3FG_E2E_APPROVAL_CODE=XXXXX-XXXXX node scripts/e2e-live.ts [--config path]
  */

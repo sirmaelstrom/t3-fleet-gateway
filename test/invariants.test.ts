@@ -319,3 +319,80 @@ test('every tool registered in gatewayTools has a unique name, description, vali
     await services.close();
   }
 });
+
+test('JobStore.list mine scope includes operator-adopted standing jobs even when includeAdopted is false', async (t) => {
+  const dir = tempDir(t, 't3fg-invariants-mine-');
+  const config = parseConfig({
+    publicUrl: 'https://gateway.example.ts.net',
+    hosts: [{ id: 'main', t3Url: 'http://127.0.0.1:9' }],
+  });
+  const services = openServices({ config, dataDir: dir, logger: silentLogger });
+  try {
+    const store = services.jobs.store;
+    const own = store.create({
+      id: 'job-own-1',
+      clientId: 'client-a',
+      requestId: 'req-a',
+      inputHash: 'hash-a',
+      projectAlias: 'pilot',
+      hostId: 'main',
+      task: 'Synthetic task A',
+      title: 'Own job',
+      branch: 'fleet/own',
+      runtimeMode: 'auto',
+    }).job;
+    const other = store.create({
+      id: 'job-other-1',
+      clientId: 'client-b',
+      requestId: 'req-b',
+      inputHash: 'hash-b',
+      projectAlias: 'pilot',
+      hostId: 'main',
+      task: 'Synthetic task B',
+      title: 'Other job',
+      branch: 'fleet/other',
+      runtimeMode: 'auto',
+    }).job;
+    const standing = store.adopt({
+      id: 'job-standing-1',
+      projectAlias: 'pilot',
+      hostId: 'main',
+      t3ProjectId: 'project-1',
+      state: 'idle',
+      title: 'Standing coordinator',
+      branch: 'main',
+      runtimeMode: 'auto',
+      threadId: 'thread-standing-1',
+      threadTitle: 'Standing coordinator',
+      threadLink: 't3-thread://v1/thread-standing-1',
+      lastRunId: null,
+      pendingRequestIds: [],
+      latestMessageExcerpt: null,
+      latestMessageTruncated: false,
+      latestActivityAt: null,
+      readPosition: 0,
+      activityPosition: 0,
+      lastErrorCode: null,
+      lastErrorMessage: null,
+      delegatedWork: [],
+      delegatedUntracked: 0,
+      delegatedUntrackedRunId: null,
+    }).job;
+
+    const mineIds = new Set(store.list({ clientId: 'client-a', includeAdopted: false, limit: 20 }).map((j) => j.id));
+    assert.equal(mineIds.has(own.id), true, 'mine filter must include caller own job');
+    assert.equal(mineIds.has(standing.id), true, 'mine filter must include operator-adopted standing job');
+    assert.equal(mineIds.has(other.id), false, 'mine filter must exclude another client non-standing job');
+  } finally {
+    await services.close();
+  }
+});
+
+test('no code, script, deploy template or workflow references deleted markdown docs', () => {
+  const dirs = ['src', 'scripts', 'bin', 'deploy', '.github'];
+  const files = dirs.flatMap((d) => walkFiles(d, (rel) => /\.(ts|js|sh|yml|yaml|md)$/.test(rel)));
+  const deletedRef = /\b(?:docs\/(?:[a-z0-9_/-]+)\.md|CONTRIBUTING\.md|CHANGELOG\.md)\b/;
+  for (const rel of files) {
+    assert.doesNotMatch(read(rel), deletedRef, `${rel} references a removed markdown document`);
+  }
+});

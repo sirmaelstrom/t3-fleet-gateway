@@ -14,7 +14,7 @@ import type { DashboardChecks } from './checks.ts';
 import { buildSnapshot, type DashboardSources } from './snapshot.ts';
 
 /**
- * The operator dashboard's own HTTP listener (docs/design.md, "Operator dashboard"). It is never the MCP listener and
+ * The operator dashboard's own HTTP listener. It is never the MCP listener and
  * serves nothing of the MCP or OAuth surface; the MCP listener serves nothing of this. Monitoring reads the database;
  * private webhook management and job settlement can mutate state. Manual checks remain read-only.
  *
