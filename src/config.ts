@@ -90,7 +90,7 @@ const hostSchema = z.strictObject({
   mintPairingCodeProbe: z.array(z.string().min(1).max(4096)).min(1).max(32).optional(),
   /**
    * Opts the host into automatic workspace selection for named projects: this exact argv is run (no shell) with one JSON
-   * object on stdin and prints one JSON object (docs/configuration.md, "Workspace probe"). Without it, named projects
+   * object on stdin and prints one JSON object (see src/jobs/workspace.ts). Without it, named projects
    * launch exactly as before: a fresh worktree on the project's baseRef, from the local branch.
    */
   workspaceProbeCommand: z.array(z.string().min(1).max(4096)).min(1).max(32).optional(),
@@ -138,7 +138,7 @@ const LOOPBACK_LISTEN_HOSTS = ['127.0.0.1', '::1', 'localhost'];
 const HOST_HEADER_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*|\[[0-9a-f:.]+\])(?::\d{1,5})?$/;
 
 /**
- * The private operator dashboard (docs/design.md, "Operator dashboard"). Off by default. It has a listener of its own,
+ * The private operator dashboard (see src/dashboard/server.ts). Off by default. It has a listener of its own,
  * never the MCP listener, so the tunnel that carries /mcp to agents never carries the dashboard.
  */
 const dashboardSchema = z.strictObject({

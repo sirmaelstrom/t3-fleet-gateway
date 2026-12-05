@@ -6,7 +6,7 @@ import { nodeVersionProblem } from '../src/nodeVersion.ts';
 
 // Opt-in public-network check that Node itself blocks the compromised eMudhra/emSign intermediates
 // (CVE-2026-111943, nodejs/node#66871); never contacts configured gateway hosts or receivers. Run it
-// with and without --use-system-ca (docs/security.md, "Compromised eMudhra intermediates").
+// with and without --use-system-ca (CVE-2026-111943, compromised eMudhra intermediates).
 const options = { skip: process.env.TLS_LIVE_TEST !== '1' };
 const tlsClient = (host: string, customIdentity = false) => new Promise<void>((resolve, reject) => {
   const socket = connect({ host, port: 443, servername: host,

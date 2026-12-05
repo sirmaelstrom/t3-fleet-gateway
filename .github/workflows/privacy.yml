@@ -2,7 +2,7 @@ name: Privacy
 
 # Re-checks a pull request's title, description and commit messages whenever they change; the CI matrix does not run
 # when only the description is edited. Needs no dependencies: the script uses only Node. Pull requests from forks and
-# from Dependabot do not receive secrets, so only the generic patterns run there (see CONTRIBUTING.md, "Privacy check").
+# from Dependabot do not receive secrets, so only the generic patterns run there (see scripts/privacy-check.ts).
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]

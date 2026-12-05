@@ -99,7 +99,7 @@ const CALLBACKS = {
 } as const;
 
 /**
- * The public URL: a loopback forwarder that holds its port (never released and bound again; AGENTS.md) in front of the
+ * The public URL: a loopback forwarder that holds its port (never released and bound again) in front of the
  * MCP listener, which takes a port of its own. The dashboard's public URL check then really reaches this gateway.
  */
 async function frontDoor(): Promise<{ port: number; forwardTo(port: number): void; close(): Promise<void> }> {

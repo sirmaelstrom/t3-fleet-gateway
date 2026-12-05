@@ -541,7 +541,7 @@ export class FakeT3 {
     this.#offline = false;
     if (this.#server) return this;
     const server = createServer((req, res) => {
-      // Reset once the request has arrived, not on accept: see the Invariants in AGENTS.md.
+      // Reset once the request has arrived, not on accept (enforced by test/invariants.test.ts).
       if (this.#offline) return void req.socket.resetAndDestroy();
       this.#handle(req, res).catch(() => {
         if (!res.headersSent) res.writeHead(500).end();

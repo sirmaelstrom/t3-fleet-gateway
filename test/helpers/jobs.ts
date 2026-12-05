@@ -73,7 +73,7 @@ export interface JobHarnessOptions {
   host?: Record<string, unknown>;
   /** Extra fields for the pilot project's config entry. */
   pilot?: Record<string, unknown>;
-  /** The operator dashboard's config block (docs/design.md, "Operator dashboard"). */
+  /** The operator dashboard's config block (see src/dashboard/server.ts). */
   dashboard?: Record<string, unknown>;
 }
 

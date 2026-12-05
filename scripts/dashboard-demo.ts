@@ -2,7 +2,7 @@
  * The operator dashboard on a synthetic fleet, for development, browser checks and screenshots. Not part of `npm test`.
  * Starts a real gateway with its own temporary data directory and fake T3 hosts on loopback, seeds fictional clients
  * (Grok Bot, Muse, Notion) and jobs through the gateway's public paths, and serves the dashboard until Ctrl-C. It never
- * reads your config or data directory and never contacts a real T3 or connector. See docs/operations.md, "Dashboard demo".
+ * reads your config or data directory and never contacts a real T3 or connector.
  *
  *   node scripts/dashboard-demo.ts [--scenario mixed|healthy|host-down|auth-issue|empty] [--port 4791] [--base-path /]
  *                                  [--no-badge] [--webhook-receiver] [--list]

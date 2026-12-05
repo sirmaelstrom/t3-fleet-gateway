@@ -1,4 +1,4 @@
-/** Job states as stored in `jobs.state`. See docs/design.md, "Jobs". */
+/** Job states as stored in `jobs.state`. */
 export const JOB_STATES = [
   'queued',
   'dispatching',

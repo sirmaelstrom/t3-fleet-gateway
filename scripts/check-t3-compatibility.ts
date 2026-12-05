@@ -1,4 +1,4 @@
-/** Developer-only, on-demand MCP contract and read-only smoke check. See docs/operations.md. */
+/** Developer-only, on-demand MCP contract and read-only smoke check. */
 import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';

@@ -32,7 +32,7 @@ export async function openFrontDoor(t: TestContext): Promise<FrontDoor> {
   const server = createServer((client) => {
     track(client);
     client.on('error', () => client.destroy());
-    // Forward or reset once the request arrives, not on accept: see the Invariants in AGENTS.md.
+    // Forward or reset once the request arrives, not on accept (enforced by test/invariants.test.ts).
     client.once('data', (first: Buffer) => {
       if (door.target === undefined) return void client.resetAndDestroy();
       client.pause();

@@ -1,7 +1,7 @@
 /**
  * Privacy check: fails when files, commit messages or pull request text hold something that must not be public
  * (machine-specific values, credentials, private names). Plain Node 24+ with node: modules only.
- * Rules and placeholders: AGENTS.md, "Privacy and publishing". Usage: node scripts/privacy-check.ts --help
+ * Placeholders: AGENTS.md. Usage: node scripts/privacy-check.ts --help
  *
  * CI logs are public, so the text that matched is NEVER printed: a finding is a location (path:line, "PR body:line",
  * "commit <sha>:line"), a category, and for the private denylist the entry's number. A file name that would match
@@ -455,7 +455,7 @@ async function run(argv: string[], env: NodeJS.ProcessEnv, cwd: string, out: (li
   for (const line of findings.slice(0, MAX_PRINTED)) out(line);
   if (findings.length > MAX_PRINTED) out(`... and ${findings.length - MAX_PRINTED} more`);
   if (findings.length > 0) {
-    out('The text that matched is not printed. Replace it with a placeholder (AGENTS.md, "Privacy and publishing");');
+    out('The text that matched is not printed. Replace it with a placeholder (see AGENTS.md);');
     out('a rare intentional fixture can carry "privacy-check: allow" on its line. Private denylist entries cannot be allowed.');
   }
   const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
