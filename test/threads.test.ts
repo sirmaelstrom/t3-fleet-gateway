@@ -505,12 +505,37 @@ test('thread page and text limits still fail closed even with skipped and duplic
   }
   h.fake.threadListPages.set(0, page([null], 2001, null));
   assert.equal((await h.agent.callError('fleet_threads', { ...target, refresh: true })).code, 'catalog_limit');
-  // Twenty full pages are still a hard bound even when every row is the same valid id.
-  for (let offset = 0; offset < 2000; offset += 100) {
-    h.fake.threadListPages.set(offset, page(Array(100).fill(summary(uuid)), 2000, offset + 100));
+  // 200-page safety ceiling applies even when every row is the same valid id and total stays under 2000.
+  h.fake.threadListPages.clear();
+  for (let pageIndex = 0; pageIndex < 201; pageIndex++) {
+    const offset = pageIndex * 9;
+    h.fake.threadListPages.set(offset, page(Array(9).fill(summary(uuid)), 1999, offset + 9));
   }
   assert.equal((await h.agent.callError('fleet_threads', { ...target, refresh: true })).code, 'catalog_limit');
+  // Byte-capped 30 KB pages (~22 rows/page across 21 pages = 461 threads) succeed cleanly.
+  h.fake.threadListPages.clear();
+  for (let offset = 0; offset < 461; offset += 22) {
+    const count = Math.min(22, 461 - offset);
+    h.fake.threadListPages.set(offset, page(
+      Array.from({ length: count }, (_, i) => summary(`synthetic-30kb-${offset + i}`)),
+      461,
+      offset + count < 461 ? offset + count : null,
+    ));
+  }
+  const paged461 = await h.agent.call<Page>('fleet_threads', { ...target, refresh: true });
+  assert.equal(paged461.total, 461);
+  // Empty advancing page (shell-less candidates skipped mid-list) succeeds while terminal gap fails closed.
+  h.fake.threadListPages.clear();
+  h.fake.threadListPages.set(0, page([], 3, 1));
+  h.fake.threadListPages.set(1, page([summary('synthetic-shell-1'), summary('synthetic-shell-2')], 3, null));
+  const withMissingShell = await h.agent.call<Page>('fleet_threads', { ...target, refresh: true });
+  assert.equal(withMissingShell.total, 2);
+  h.fake.threadListPages.clear();
+  h.fake.threadListPages.set(0, page([summary('synthetic-gap-1')], 3, 2));
+  h.fake.threadListPages.set(2, page([], 3, null));
+  assert.equal((await h.agent.callError('fleet_threads', { ...target, refresh: true })).code, 't3_invalid_response');
   // Sanitized text budget applies to distinct valid entries, independently of the page count.
+  h.fake.threadListPages.clear();
   for (let offset = 0; offset < 600; offset += 100) {
     h.fake.threadListPages.set(offset, page(Array.from({ length: 100 }, (_, i) => summary(`synthetic-${offset + i}-${'a'.repeat(2000)}`)),
       600, offset === 500 ? null : offset + 100));
