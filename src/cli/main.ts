@@ -475,7 +475,8 @@ async function webhooks(paths: Paths, io: CliIo, action: string | undefined, id:
     }
     const config = loadConfig(paths.configPath);
     if (action === 'list') {
-      io.out(JSON.stringify({ configured: config.webhooks.subscriptions.map(({ id, enabled }) => ({ id, enabled })), ...store.diagnostics() }, null, 2));
+      const diagnostics = new WebhookStore(storage.db, systemClock, config.projects).diagnostics();
+      io.out(JSON.stringify({ configured: config.webhooks.subscriptions.map(({ id, enabled }) => ({ id, enabled })), ...diagnostics }, null, 2));
       return 0;
     }
     const subscription = config.webhooks.subscriptions.find((s) => s.id === id);

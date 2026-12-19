@@ -14,6 +14,7 @@ import { describeAccess, parseHostScope, parseScope, permittedHosts } from '../o
 import { NEVER_EXPIRES } from '../oauth/tokens.ts';
 import { DAY, type Clock } from '../time.ts';
 import { GATEWAY_NAME, GATEWAY_VERSION } from '../version.ts';
+import { WebhookStore, type WebhookHealth } from '../webhooks/store.ts';
 import type { CheckRun } from './checks.ts';
 import { describeEvent, explainHostError, explainJobError, explainRenewalError, explainRevocation, safeCode } from './explain.ts';
 
@@ -441,7 +442,25 @@ export interface AttentionItem {
 
 const TONE_ORDER: Record<Tone, number> = { bad: 0, warn: 1, info: 2, unknown: 3, good: 4 };
 
-function attentionItems(hosts: HostView[], clients: ClientView[], jobs: JobView[], checks: CheckRun | null, now: number): AttentionItem[] {
+/** Owner connections that skipped an event in the last day because the job had no subscription. Counts and fixed text only. */
+type WebhookAttentionInput = { id: string; health: WebhookHealth; bindOwnerJobs?: true };
+
+function webhookAttention(webhooks: WebhookAttentionInput[], now: number): AttentionItem[] {
+  return webhooks.filter(({ health }) => health.lastUncoveredAt !== null && Date.parse(health.lastUncoveredAt) > now - DAY).map(({ id, health, bindOwnerJobs }) => ({
+    tone: 'warn', kind: 'gateway', ref: `webhook:${id}`, title: `Notifications on ${id} skipped jobs with no subscription`,
+    detail: `${health.uncoveredJobs} of the owner's jobs had events in the last 7 days that this connection did not send. ` +
+      (bindOwnerJobs ? 'bindOwnerJobs is on, so the owner opted these jobs out or narrowed their events with work_subscribe; '
+        : 'Turn on bindOwnerJobs in its configuration, or have the owner call work_subscribe; ') + 'work_feed has the missed events.',
+    at: health.lastUncoveredAt, action: { kind: 'view', label: 'Webhooks', view: 'webhooks' } }));
+}
+
+function webhookInputs(store: WebhookStore): WebhookAttentionInput[] {
+  const binds = new Set(store.listConnections().filter((c) => c.bindOwnerJobs).map((c) => c.id));
+  return store.health().map((row) => (binds.has(row.id) ? { ...row, bindOwnerJobs: true } : row));
+}
+
+function attentionItems(hosts: HostView[], clients: ClientView[], jobs: JobView[], checks: CheckRun | null, now: number,
+  webhooks: WebhookAttentionInput[] = []): AttentionItem[] {
   const items: AttentionItem[] = [];
   /** Hosts whose T3 answer is already shown, from a health result at least as new as the last check run, or as an item. */
   const answerShown = new Set<string>();
@@ -503,6 +522,7 @@ function attentionItems(hosts: HostView[], clients: ClientView[], jobs: JobView[
       title: `${host ? `${host.label}: ` : ''}${result.name} check ${result.level === 'fail' ? 'failed' : 'needs a look'}`, detail: result.detail,
       at: checks!.finishedAt, action: { kind: 'view', label: 'Checks', view: 'checks' } });
   }
+  items.push(...webhookAttention(webhooks, now));
   for (const client of clients) {
     if (client.grant.state === 'revoked') continue;
     if (client.grant.state === 'unusable') {
@@ -654,7 +674,7 @@ export function buildSnapshot(sources: DashboardSources): DashboardSnapshot {
     },
     jobs: { counts: totals, open, openTotal, recent, attention: attentionJobs },
     events,
-    attention: attentionItems(hosts, clients, mergeJobs(attentionJobs, open, recent), checks, now),
+    attention: attentionItems(hosts, clients, mergeJobs(attentionJobs, open, recent), checks, now, webhookInputs(new WebhookStore(db, clock, config.projects))),
   };
 }
 

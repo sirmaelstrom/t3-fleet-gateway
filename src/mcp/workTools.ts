@@ -25,6 +25,7 @@ import type { FeedEvent, Job, JobEvent } from '../jobs/store.ts';
 import { parseProjectRef } from '../jobs/targets.ts';
 import { OPERATE_SCOPE, READ_SCOPE } from '../oauth/scopes.ts';
 import { HOUR, isoTime } from '../time.ts';
+import type { JobNotification, WebhookStore } from '../webhooks/store.ts';
 import { defineTool, type GatewayTool, type ToolContext } from './tools.ts';
 
 const MAX_LIST_LIMIT = 100;
@@ -184,6 +185,18 @@ const questionSchema = z.object({
   required: z.boolean().nullable().describe('null: T3 did not specify whether this answer is required'),
 });
 
+/**
+ * The summary line naming the job events each notification connection the caller owns sends for this job; none when it
+ * owns no connection or the job is not one it can subscribe.
+ */
+function notificationLines(notifications: JobNotification[] | undefined): string[] {
+  if (notifications === undefined || notifications.length === 0) return [];
+  const covered = notifications.filter((n) => n.events.length > 0);
+  return [covered.length === 0
+    ? 'Notifications: none of your notification connections will send events for this job. Subscribe it with work_subscribe if you rely on them.'
+    : `Notifications: ${covered.map((n) => `${n.connectionId} (${n.events.join(', ')})`).join('; ')}.`];
+}
+
 const jobDetailSchema = jobSchema.extend({
   settled: z.boolean().nullable().describe('Live T3 settlement state; null when unavailable or unsupported'),
   settledAt: nullableTime,
@@ -319,7 +332,7 @@ function describeJob(job: Job, view: JobView): string {
   return `${view.jobId} [${view.state}${view.origin === 'adopted' ? ', adopted' : view.standing ? ', standing' : ''}${waiting}] ${view.project}: ${view.title} | ${prs} (checked ${view.pullRequestsCheckedAt ?? 'never'})`;
 }
 
-export function workTools(jobs: JobService): GatewayTool[] {
+export function workTools(jobs: JobService, webhooks?: WebhookStore): GatewayTool[] {
   const workAdopt = defineTool({
     name: 'work_adopt', title: 'Adopt an existing T3 thread', scope: OPERATE_SCOPE, readOnly: false,
     description: 'Import an existing external T3 thread as an adopted job, using host/projectId from fleet_projects and threadId from fleet_threads. ' +
@@ -380,7 +393,9 @@ export function workTools(jobs: JobService): GatewayTool[] {
       const { job, created } = await jobs.start(context, input);
       const view = jobView(job, context);
       const prefix = created ? 'Started job' : 'Already started (same requestId):';
-      return { structured: { job: view, created }, summary: `${prefix} ${describeJob(job, view)}. Poll work_feed or work_status for progress.` };
+      const notifications = webhooks?.jobNotifications(context, job.id);
+      return { structured: { job: view, created },
+        summary: [`${prefix} ${describeJob(job, view)}. Poll work_feed or work_status for progress.`, ...notificationLines(notifications)].join('\n') };
     },
   });
 
@@ -447,6 +462,7 @@ export function workTools(jobs: JobService): GatewayTool[] {
         lastError: job.lastErrorCode === null ? null : { code: job.lastErrorCode, message: job.lastErrorMessage ?? '' },
         recentEvents: detail.recentEvents.map(eventView),
       };
+      const notifications = webhooks?.jobNotifications(context, view.jobId);
       const lines = [describeJob(job, view), STATE_MEANINGS[job.state]];
       lines.push(`Thread settled: ${view.settled === null ? 'unknown' : view.settled}${view.settledAt ? ` at ${view.settledAt}` : ''}.`);
       if (view.link) lines.push(`Open in T3: ${view.link}`);
@@ -465,6 +481,7 @@ export function workTools(jobs: JobService): GatewayTool[] {
         lines.push(DELEGATED_ENDED);
       }
       if (view.lastError) lines.push(`Last error: ${view.lastError.code}`);
+      lines.push(...notificationLines(notifications));
       if (view.latestMessageExcerpt) {
         const cut = view.excerptTruncated ? '; it is cut short, read it in full with work_messages' : '';
         lines.push(`Latest worker message (excerpt${cut}):\n${view.latestMessageExcerpt}`);
