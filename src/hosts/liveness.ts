@@ -7,7 +7,7 @@ import { ACTIVE_RUN_STATUSES, type ThreadItem, type ThreadRead } from '../t3/sch
 import { HOUR, MINUTE, type Clock } from '../time.ts';
 import { CATALOG_TTL_MS, snapshotId, type Snapshot } from './catalog.ts';
 import type { HostRegistry } from './registry.ts';
-import { cleanThreadTitle, MAX_THREAD_PAGES, THREAD_PAGE_SIZE } from './threads.ts';
+import { cleanThreadTitle, MAX_CATALOG_THREADS, MAX_THREAD_PAGES, THREAD_CATALOG_DEADLINE_MS, THREAD_PAGE_SIZE } from './threads.ts';
 
 /** Threads read in detail per call, at most; more candidates make the report incomplete (`omitted`), never silently clear. */
 export const MAX_LIVENESS_READS = 100;
@@ -340,22 +340,33 @@ export class LivenessReader {
     const errors: LivenessReport['errors'] = [];
     let complete = true;
     const rows = new Map<string, Row>();
+    const startedAt = this.#clock();
+    let scanned = 0;
     let cursor = 0;
     let total: number | undefined;
     // The list itself failing is a host failure: thrown, so the caller never mistakes it for an empty project.
     for (let page = 0; ; page++) {
-      if (page >= MAX_THREAD_PAGES) { complete = false; errors.push({ threadId: null, code: 'catalog_limit' }); break; }
+      if (page >= MAX_THREAD_PAGES || scanned > MAX_CATALOG_THREADS || this.#clock() - startedAt > THREAD_CATALOG_DEADLINE_MS) {
+        complete = false; errors.push({ threadId: null, code: 'catalog_limit' }); break;
+      }
       const result = await client.listThreadCatalogPage({ projectId: project, includeSubagents: true, settled: false, limit: THREAD_PAGE_SIZE, cursor });
       if (result.projectId !== project) throw new GatewayError('t3_invalid_response', 'T3 listed threads of another project.');
       if (total !== undefined && result.total !== total) { complete = false; errors.push({ threadId: null, code: 'list_shifted' }); }
       total = result.total;
+      scanned += result.threads.length;
+      if (result.total > MAX_CATALOG_THREADS || scanned > MAX_CATALOG_THREADS) {
+        complete = false; errors.push({ threadId: null, code: 'catalog_limit' }); break;
+      }
       for (const raw of result.threads) {
         const row = rowSchema.safeParse(raw);
         if (!row.success || !isThreadId(row.data.threadId)) { complete = false; errors.push({ threadId: null, code: 'invalid_row' }); continue; }
         rows.set(row.data.threadId, row.data);
       }
       if (result.nextCursor === null) break;
-      if (result.nextCursor <= cursor) { complete = false; errors.push({ threadId: null, code: 'list_shifted' }); break; }
+      if (result.nextCursor <= cursor || result.nextCursor < cursor + result.threads.length ||
+          result.nextCursor > cursor + THREAD_PAGE_SIZE || result.nextCursor >= result.total) {
+        complete = false; errors.push({ threadId: null, code: 'list_shifted' }); break;
+      }
       cursor = result.nextCursor;
     }
     // Delegated children are listed with their parent: an active child keeps the parent waiting on it even when its
