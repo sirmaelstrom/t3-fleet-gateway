@@ -6,7 +6,8 @@ import type { GatewayServices } from '../gateway.ts';
 import { checkProjectModel, resolveProject } from '../hosts/projects.ts';
 import { describeExposure, probeDashboardExposure } from '../dashboard/exposure.ts';
 import { probePublicUrl, RESOURCE_NAME, resourceMetadataUrl } from '../oauth/metadata.ts';
-import { SECOND } from '../time.ts';
+import { DAY, SECOND } from '../time.ts';
+import type { WebhookHealth } from '../webhooks/store.ts';
 
 export type CheckLevel = 'ok' | 'warn' | 'fail';
 
@@ -54,6 +55,15 @@ async function checkDashboard(config: GatewayConfig): Promise<CheckResult[]> {
 }
 
 /** Run every check; never throws. The caller already loaded the config and opened the services. */
+/** A connection's delivery health; an owner job left unsubscribed in the last day warns. */
+function webhookResult({ id, health: h }: { id: string; health: WebhookHealth }, now: number): CheckResult {
+  const uncoveredToday = h.lastUncoveredAt !== null && Date.parse(h.lastUncoveredAt) > now - DAY;
+  return { level: h.failureStreak || h.deadLettered || h.overflowCount || uncoveredToday ? 'warn' : 'ok', name: `webhook ${id}`,
+    detail: `last success ${h.lastSuccessAt ?? 'unknown'}; last failure ${h.lastFailureAt ?? 'unknown'}; ` +
+      `failure streak ${h.failureStreak}; pending ${h.pending}; dead-lettered ${h.deadLettered}; omitted ${h.overflowCount}` +
+      (h.uncoveredJobs > 0 ? `; ${h.uncoveredJobs} owner job(s) not subscribed had events in 7 days, last ${h.lastUncoveredAt}` : '') };
+}
+
 export async function runDoctor(services: GatewayServices, dataDir: string): Promise<CheckResult[]> {
   const { config, db, registry } = services;
   const results: CheckResult[] = [{ level: 'ok', name: 'config', detail: `${config.hosts.length} host(s), ${config.projects.length} project(s)` }];
@@ -71,12 +81,7 @@ export async function runDoctor(services: GatewayServices, dataDir: string): Pro
       : { level: 'fail', name: 'database', detail: `integrity ${integrity}, schema version ${version} (expected ${SCHEMA_VERSION})` },
   );
 
-  for (const connection of services.webhooks.health()) {
-    const h = connection.health;
-    results.push({ level: h.failureStreak || h.deadLettered || h.overflowCount ? 'warn' : 'ok', name: `webhook ${connection.id}`,
-      detail: `last success ${h.lastSuccessAt ?? 'unknown'}; last failure ${h.lastFailureAt ?? 'unknown'}; ` +
-        `failure streak ${h.failureStreak}; pending ${h.pending}; dead-lettered ${h.deadLettered}; omitted ${h.overflowCount}` });
-  }
+  results.push(...services.webhooks.health().map((row) => webhookResult(row, services.clock())));
   const reachable = new Set<string>();
   for (const host of config.hosts) {
     const name = `host ${host.id}`;

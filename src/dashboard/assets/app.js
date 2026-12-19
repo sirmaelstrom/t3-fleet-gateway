@@ -270,6 +270,10 @@ export function render(doc, root, model, actions, nowMs = Date.now()) {
     const formTitle = form?.mode === 'replace' ? 'Replace key or webhook URL' : 'Connect Grok Bot';
     const testSummary = (test) => test
       ? [webhookTestText(test), ' · ', time(test.at)] : 'No test recorded';
+    const ownerRows = (row) => row.ownerClientId ? [
+      ['Owner jobs', row.bindOwnerJobs ? 'Every job the owner starts is subscribed' : 'Only jobs the owner subscribes'],
+      ['Unsubscribed jobs (7 days)', String(row.health?.uncoveredJobs ?? 0)],
+    ] : [];
     const connection = (row) => {
       const managed = row.source === 'dashboard';
       const confirming = model.disconnectId === row.id;
@@ -294,6 +298,7 @@ export function render(doc, root, model, actions, nowMs = Date.now()) {
             ['Pending events', String(row.health?.pending ?? 0)],
             ['Dead-lettered events', String(row.health?.deadLettered ?? 0)],
             ['Omitted events', String(row.health?.overflowCount ?? 0)],
+            ...ownerRows(row),
           ]),
           managed ? null : h('p', { class: 'sub webhook-note' }, 'File-managed connection. Change or remove it in the gateway configuration.'),
           h('div', { class: 'webhook-actions' },

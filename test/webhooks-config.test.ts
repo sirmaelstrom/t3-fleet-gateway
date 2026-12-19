@@ -67,7 +67,7 @@ describe('webhook configuration and private header files', () => {
     const assertPrivateFailure = () => assert.throws(() => loadRoute(entry, dir), (error: unknown) => {
       assert.ok(error instanceof Error);
       assert.equal((error as Error & { code: string }).code, 'config_invalid');
-      for (const secret of [dir, entry.url, entry.auth.header, entry.auth.secretFile, 'synthetic-header-value']) {
+      for (const secret of [dir, entry.url!, entry.auth.header, entry.auth.secretFile, 'synthetic-header-value']) {
         assert.equal(error.message.includes(secret), false);
       }
       return true;
@@ -79,12 +79,44 @@ describe('webhook configuration and private header files', () => {
     }
     writeFileSync(file, 'synthetic-header-value\n', { mode: 0o600 });
     assert.deepEqual(loadRoute(entry, dir), { url: entry.url, header: 'x-routine-sender-key', value: 'synthetic-header-value' });
-    chmodSync(file, 0o644);
-    assertPrivateFailure();
-    chmodSync(file, 0o600);
+    // Windows has no mode bits to check: the data directory's access list keeps the file private.
+    if (process.platform !== 'win32') {
+      chmodSync(file, 0o644);
+      assertPrivateFailure();
+      chmodSync(file, 0o600);
+    }
     const link = join(dir, 'linked.key');
     symlinkSync(file, link);
     assert.throws(() => loadRoute({ ...entry, auth: { ...entry.auth, secretFile: 'linked.key' } }, dir), { code: 'config_invalid' });
+  });
+
+  test('without url in config, one private file holds the destination and header value', (t) => {
+    const dir = tempDir(t);
+    const { url: _url, ...rest } = subscription({ auth: { header: 'Authorization', secretFile: 'route.json' } });
+    const entry = config({ webhooks: { subscriptions: [rest] } }).webhooks.subscriptions[0]!;
+    assert.equal(entry.url, undefined);
+    const file = join(dir, 'route.json');
+    const secretUrl = 'https://routine.example.com/private-synthetic-path';
+    const assertPrivateFailure = () => assert.throws(() => loadRoute(entry, dir), (error: unknown) => {
+      assert.equal((error as Error & { code: string }).code, 'config_invalid');
+      for (const secret of [dir, secretUrl, 'private-synthetic-path', 'Bearer synthetic-token', 'route.json']) {
+        assert.equal((error as Error).message.includes(secret), false);
+      }
+      return true;
+    });
+    assertPrivateFailure();
+    writeFileSync(file, `${JSON.stringify({ url: secretUrl, headerValue: 'Bearer synthetic-token' })}\n`, { mode: 0o600 });
+    assert.deepEqual(loadRoute(entry, dir), { url: secretUrl, header: 'authorization', value: 'Bearer synthetic-token' });
+    for (const bad of [
+      'Bearer synthetic-token', '{}', JSON.stringify({ url: secretUrl }), JSON.stringify({ headerValue: 'Bearer synthetic-token' }),
+      JSON.stringify({ url: secretUrl, headerValue: '   ' }), JSON.stringify({ url: secretUrl, headerValue: 'Bearer x\r\nInjected: bad' }),
+      JSON.stringify({ url: 'http://routine.example.com/private-synthetic-path', headerValue: 'Bearer synthetic-token' }),
+      JSON.stringify({ url: 'https://user:pw@routine.example.com/', headerValue: 'Bearer synthetic-token' }),
+      JSON.stringify({ url: secretUrl, headerValue: 'Bearer synthetic-token', extra: 1 }),
+    ]) {
+      writeFileSync(file, bad, { mode: 0o600 });
+      assertPrivateFailure();
+    }
   });
 
   test('an owned 0600 FIFO fails promptly and privately for ping and startup instead of blocking at open', async (t) => {
@@ -138,7 +170,7 @@ describe('webhook configuration and private header files', () => {
       assert.equal(failure.code, 1);
       const output = (failure.stdout ?? '') + (failure.stderr ?? '');
       assert.match(output, /config_invalid\)?: Webhook authentication or destination is invalid/);
-      for (const sensitive of [dir, fifo, configured.webhooks.subscriptions[0]!.url, 'X-Routine-Sender-Key', 'synthetic.key']) {
+      for (const sensitive of [dir, fifo, configured.webhooks.subscriptions[0]!.url!, 'X-Routine-Sender-Key', 'synthetic.key']) {
         assert.equal(output.includes(sensitive), false);
       }
     }

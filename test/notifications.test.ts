@@ -271,7 +271,7 @@ test('project allowlists filter capture, queued delivery, replay, connection met
   f.create('hidden01', { projectAlias: 'hidden', t3ProjectId: 'project-hidden' });
   f.store.subscribe(owner, 'bot', 'allowed1');
   f.store.subscribe(owner, 'bot', 'hidden01');
-  f.cancel('hidden01');
+  f.jobs.transition('hidden01', { from: ['queued'], to: 'running' }); f.jobs.transition('hidden01', { from: ['running'], to: 'idle' });
   const inFlight = f.store.claim(1, 30_000)[0]!;
   assert.ok(inFlight);
   setProjectAccess(f.db, owner.clientId, [{ host: 'main', alias: 'pilot', projectId: 'project-1' }]);
@@ -283,7 +283,7 @@ test('project allowlists filter capture, queued delivery, replay, connection met
   assert.throws(() => f.store.subscribe(owner, 'bot', 'hidden02'), { code: 'insufficient_scope' });
   f.cancel('hidden02');
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM webhook_archive').get()!.n, 1, 'new denied events are never archived');
-  f.cancel('allowed1');
+  f.jobs.transition('allowed1', { from: ['queued'], to: 'running' }); f.jobs.transition('allowed1', { from: ['running'], to: 'idle' });
   const allowed = f.store.claim(4, 30_000);
   assert.equal(allowed.length, 1);
   assert.equal(JSON.parse(allowed[0]!.payload).jobId, 'allowed1');

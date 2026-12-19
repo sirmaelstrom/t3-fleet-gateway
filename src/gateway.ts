@@ -114,7 +114,7 @@ export function openServices(options: ServiceOptions): GatewayServices {
 }
 
 export function gatewayTools(services: GatewayServices): GatewayTool[] {
-  return [fleetStatusTool(services), ...catalogTools(services), ...threadTools(services), ...workTools(services.jobs), ...notificationTools(services)];
+  return [fleetStatusTool(services), ...catalogTools(services), ...threadTools(services), ...workTools(services.jobs, services.webhooks), ...notificationTools(services)];
 }
 
 export interface RunningGateway {

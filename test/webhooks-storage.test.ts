@@ -10,7 +10,7 @@ import { JobStore } from '../src/jobs/store.ts';
 import { silentLogger } from '../src/log.ts';
 import { webhooksSchema } from '../src/webhooks/config.ts';
 import { MAX_ATTEMPTS_PER_SUBSCRIPTION, MAX_PAYLOAD_BYTES, MAX_PENDING_PER_SUBSCRIPTION, MAX_SUBSCRIPTIONS,
-  WebhookStore, type DashboardTest } from '../src/webhooks/store.ts';
+  WebhookStore, type DashboardTest, type NotificationCaller } from '../src/webhooks/store.ts';
 import { testClock } from './helpers/clock.ts';
 import { rowsWithoutV12 } from './helpers/migrations.ts';
 import { tempDir } from './helpers/tmp.ts';
@@ -457,4 +457,30 @@ test('paired config targets never turn into a cross product of host and project 
   const next = f.webhooks.claim(4, 30_000);
   assert.equal(next.length, 1);
   assert.deepEqual([...claims, ...next].map((c) => JSON.parse(c.payload).jobId).sort(), ['host-a-project-1', 'host-b-project-2']);
+});
+
+test('standing and adopted jobs reach a route that names them, never an owner route', (t) => {
+  const f = fixture(t);
+  const auth = f.config.subscriptions[0]!.auth;
+  const url = 'https://routine.example.com/private';
+  f.webhooks.reconcile(webhooksSchema.parse({ subscriptions: [
+    { id: 'owned', enabled: true, url, auth, ownerClientId: 'client-a', hosts: ['main', 'other'] },
+    { id: 'named-jobs', enabled: true, url, auth, hosts: ['main', 'other'], jobs: ['standing01', 'adopted01'] },
+  ] }), f.dir);
+  const standing = (id: string, hostId: string) => ({ id, projectAlias: 'pilot', hostId, t3ProjectId: 'project-1', state: 'idle' as const,
+    title: 'Synthetic coordinator', branch: '', runtimeMode: 'auto', threadId: `thread-${id}`, threadTitle: 'Synthetic', threadLink: null,
+    lastRunId: null, pendingRequestIds: [], latestMessageExcerpt: null, latestMessageTruncated: false, latestActivityAt: null,
+    readPosition: null, activityPosition: null, lastErrorCode: null, lastErrorMessage: null, delegatedWork: [], delegatedUntracked: 0,
+    delegatedUntrackedRunId: null });
+  f.jobs.adopt(standing('standing01', 'main'));
+  f.jobs.adopt(standing('adopted01', 'other'), { clientId: 'client-a', requestId: 'adopt-1', inputHash: 'adopt-1' });
+  const owner: NotificationCaller = { clientId: 'client-a', scopes: ['host:main:read', 'host:main:operate', 'host:other:read', 'host:other:operate'] };
+  for (const id of ['standing01', 'adopted01']) {
+    assert.throws(() => f.webhooks.subscribe(owner, 'owned', id), { code: 'not_found' });
+    f.jobs.transition(id, { from: ['idle'], to: 'running' });
+    f.jobs.transition(id, { from: ['running'], to: 'idle', detail: { reason: 'completed' } });
+  }
+  const rows = f.db.prepare('SELECT subscription_id AS route, payload FROM webhook_deliveries ORDER BY id').all();
+  assert.deepEqual(rows.map((r) => [r.route, JSON.parse(String(r.payload)).jobId, JSON.parse(String(r.payload)).type]),
+    [['named-jobs', 'standing01', 'idle'], ['named-jobs', 'adopted01', 'idle']]);
 });

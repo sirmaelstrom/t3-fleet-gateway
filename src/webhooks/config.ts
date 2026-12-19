@@ -1,4 +1,4 @@
-import { constants, closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
+import { constants, closeSync, fstatSync, lstatSync, openSync, readFileSync, type Stats } from 'node:fs';
 import { validateHeaderName, validateHeaderValue } from 'node:http';
 import { join } from 'node:path';
 import * as z from 'zod';
@@ -38,7 +38,8 @@ export type PreciseFilters = { jobs?: string[]; clients?: string[]; events?: Web
 const subscriptionSchema = z.strictObject({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
   enabled: z.boolean().default(false),
-  url: z.string().min(1).max(4096),
+  // Omitted: the secret file holds the destination too, as {"url", "headerValue"} JSON (see loadRoute).
+  url: z.string().min(1).max(4096).optional(),
   auth: z.strictObject({
     header: z.string().min(1).max(128).refine(authHeaderAllowed),
     // A filename within the private data directory, never an arbitrary path or symlink.
@@ -50,6 +51,7 @@ const subscriptionSchema = z.strictObject({
     projectId: z.string().min(1).max(300) })).min(1).max(100).optional(),
   ...preciseFilters,
   ownerClientId: z.string().min(1).max(300).optional(),
+  bindOwnerJobs: z.boolean().optional(),
   events: z.array(z.enum(WEBHOOK_EVENTS)).min(1).max(WEBHOOK_EVENTS.length).default(() => {
     const events = [...DEFAULT_WEBHOOK_EVENTS];
     defaultEventSelections.add(events);
@@ -57,8 +59,9 @@ const subscriptionSchema = z.strictObject({
   }),
   excerptChars: z.int().min(0).max(500).default(0),
   allowLoopbackHttp: z.boolean().default(false),
-}).refine((value) => destinationAllowed(value.url, value.allowLoopbackHttp))
-  .refine((value) => !value.ownerClientId || (!!value.hosts?.length && value.excerptChars === 0));
+}).refine((value) => value.url === undefined || destinationAllowed(value.url, value.allowLoopbackHttp))
+  .refine((value) => !value.ownerClientId || (!!value.hosts?.length && value.excerptChars === 0))
+  .refine((value) => value.bindOwnerJobs === undefined || !!value.ownerClientId);
 
 export const webhooksSchema = z.strictObject({
   subscriptions: z.array(subscriptionSchema).max(32).default([]),
@@ -72,19 +75,38 @@ export function usesDefaultEvents(subscription: SubscriptionConfig): boolean {
 /** Private route material. Never returned by diagnostics or logged. */
 export interface WebhookRoute { url: string; header: string; value: string }
 
+const routeFileSchema = z.strictObject({ url: z.string().min(1).max(4096), headerValue: z.string() });
+
+function privateRegularFile(stat: Stats): boolean {
+  if (!stat.isFile() || stat.size > 8192) return false;
+  // Windows has no POSIX mode bits (Node reports 666 for every file); the data directory's access list keeps it private, as in dataDir.ts.
+  if (process.platform === 'win32') return true;
+  return (stat.mode & 0o077) === 0 && (typeof process.getuid !== 'function' || stat.uid === process.getuid());
+}
+
+function openSecret(path: string): number {
+  // Node's O_NOFOLLOW is 0 on Windows, so refuse a link there before opening it.
+  if (process.platform === 'win32' && lstatSync(path).isSymbolicLink()) throw new Error();
+  // Opening a FIFO without a writer would block before fstat can reject it. Regular files ignore O_NONBLOCK.
+  return openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+}
+
+/** With `url` in config the file is the bare header value; without it, the file is {"url", "headerValue"} JSON. */
+function routeFromFile(subscription: SubscriptionConfig, text: string): { url: string; headerValue: string } {
+  return subscription.url === undefined ? routeFileSchema.parse(JSON.parse(text))
+    : { url: subscription.url, headerValue: text.replace(/\r?\n$/, '') };
+}
+
 export function loadRoute(subscription: SubscriptionConfig, dataDir: string): WebhookRoute {
   let fd: number | undefined;
   try {
-    if (!destinationAllowed(subscription.url, subscription.allowLoopbackHttp) || !authHeaderAllowed(subscription.auth.header)) throw new Error();
-    // Opening a FIFO without a writer would block before fstat can reject it. Regular files ignore O_NONBLOCK.
-    fd = openSync(join(dataDir, subscription.auth.secretFile), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-    const stat = fstatSync(fd);
-    if (!stat.isFile() || (stat.mode & 0o077) !== 0 || stat.size > 8192 ||
-        (typeof process.getuid === 'function' && stat.uid !== process.getuid())) throw new Error();
-    const value = readFileSync(fd, 'utf8').replace(/\r?\n$/, '');
-    if (!value.trim()) throw new Error();
+    if (!authHeaderAllowed(subscription.auth.header)) throw new Error();
+    fd = openSecret(join(dataDir, subscription.auth.secretFile));
+    if (!privateRegularFile(fstatSync(fd))) throw new Error();
+    const { url, headerValue: value } = routeFromFile(subscription, readFileSync(fd, 'utf8'));
+    if (!destinationAllowed(url, subscription.allowLoopbackHttp) || !value.trim()) throw new Error();
     validateHeaderValue(subscription.auth.header, value);
-    return { url: subscription.url, header: subscription.auth.header.toLowerCase(), value };
+    return { url, header: subscription.auth.header.toLowerCase(), value };
   } catch {
     // No filesystem path, header name/value, URL, or raw Node error crosses this boundary.
     throw new GatewayError('config_invalid', 'Webhook authentication or destination is invalid; check the private secret file and configuration.');

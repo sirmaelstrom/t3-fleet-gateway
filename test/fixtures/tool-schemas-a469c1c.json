@@ -1,0 +1,5459 @@
+{
+  "fleet_models": {
+    "inputRequired": [],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "discovery": {
+                "type": "boolean",
+                "description": "Whether the operator enabled discovery on this host. false: nothing was read from it"
+              },
+              "available": {
+                "type": "boolean",
+                "description": "The catalog was read: items, nextCursor and total are meaningful. false: see error"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "discovery_disabled, host_unreachable, host_not_enrolled, catalog_limit (too large to enumerate) or another code"
+              },
+              "readAt": {
+                "description": "When the catalog this page comes from was read from T3 (ISO 8601)",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nextCursor": {
+                "description": "Pass as cursor with this host for the next page; null on the last page",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Items in the whole catalog of this host"
+              },
+              "providers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "providerInstanceId": {
+                      "type": "string",
+                      "description": "Pass as modelSelection.instanceId"
+                    },
+                    "driverKind": {
+                      "type": "string"
+                    },
+                    "displayName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "modelCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Number of models returned by T3 in this catalog or search"
+                    },
+                    "omittedModels": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "Models or search matches left out by T3; narrow search to find others. 0 on legacy hosts that report no omissions"
+                    },
+                    "runtimeModes": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Runtime modes T3 lists for the provider, when it does"
+                    },
+                    "canRunChildTask": {
+                      "description": "T3's flag for delegated child tasks inside T3; not proof that a top-level launch works",
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "canRunCrossProviderChildTask": {
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "constraints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "T3's own notes on the provider, as metadata"
+                    }
+                  },
+                  "required": [
+                    "providerInstanceId",
+                    "driverKind",
+                    "displayName",
+                    "modelCount",
+                    "omittedModels",
+                    "runtimeModes",
+                    "canRunChildTask",
+                    "canRunCrossProviderChildTask",
+                    "constraints"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "host": {
+                      "type": "string"
+                    },
+                    "providerInstanceId": {
+                      "type": "string",
+                      "description": "Pass as modelSelection.instanceId"
+                    },
+                    "driverKind": {
+                      "type": "string"
+                    },
+                    "providerLabel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "modelId": {
+                      "type": "string",
+                      "description": "Pass as modelSelection.model"
+                    },
+                    "modelLabel": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The option id to use as a key in modelSelection.options"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "select: pass one of choices[].id; boolean: pass true or false. Any other type is listed but cannot be selected"
+                          },
+                          "choices": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "isDefault": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "description",
+                                    "isDefault"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The complete list of values a select option takes (T3 advertises them; nothing is omitted)"
+                          },
+                          "currentValue": {
+                            "description": "T3's current value where it reports one",
+                            "type": [
+                              "string",
+                              "boolean",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "description",
+                          "type",
+                          "choices",
+                          "currentValue"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The options this model advertises, such as a reasoning effort; pass chosen ones as modelSelection.options"
+                    },
+                    "runtimeModes": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "constraints": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "host",
+                    "providerInstanceId",
+                    "driverKind",
+                    "providerLabel",
+                    "modelId",
+                    "modelLabel",
+                    "options",
+                    "runtimeModes",
+                    "constraints"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "host",
+              "discovery",
+              "available",
+              "error",
+              "readAt",
+              "nextCursor",
+              "total",
+              "providers",
+              "models"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "hosts"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "fleet_projects": {
+    "inputRequired": [],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "discovery": {
+                "type": "boolean",
+                "description": "Whether the operator enabled discovery on this host. false: nothing was read from it"
+              },
+              "available": {
+                "type": "boolean",
+                "description": "The catalog was read: items, nextCursor and total are meaningful. false: see error"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "discovery_disabled, host_unreachable, host_not_enrolled, catalog_limit (too large to enumerate) or another code"
+              },
+              "readAt": {
+                "description": "When the catalog this page comes from was read from T3 (ISO 8601)",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "nextCursor": {
+                "description": "Pass as cursor with this host for the next page; null on the last page",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Items in the whole catalog of this host"
+              },
+              "projects": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "host": {
+                      "type": "string"
+                    },
+                    "projectId": {
+                      "type": "string",
+                      "description": "The T3 project id: pass it as target.projectId with the host to work_start when launch.alias is null"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The T3 project title; projects on different hosts may share a name, the host and id tell them apart"
+                    },
+                    "hasDefaultModel": {
+                      "type": "boolean",
+                      "description": "Whether T3 launches here with a model of its own when none is passed"
+                    },
+                    "pinned": {
+                      "description": "Pinned in T3; null when an older host does not report project organization",
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "archived": {
+                      "description": "Archived in T3; null when unknown. Organization metadata does not override operator launch policy",
+                      "type": [
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "launch": {
+                      "type": "object",
+                      "properties": {
+                        "allowed": {
+                          "type": "boolean",
+                          "description": "Whether work_start may launch here right now"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "alias",
+                            "discovered",
+                            "ambiguous"
+                          ],
+                          "description": "alias: a configured project's settings apply (allowWorkStart, runtimeMode, baseRef, branchPrefix, model); discovered: the host's discovery policy applies; ambiguous: several configured aliases match, name the alias you mean"
+                        },
+                        "alias": {
+                          "description": "The configured alias to pass as project; null when none (use target) or ambiguous",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "aliases": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Every configured alias that maps to this project"
+                        },
+                        "runtimeMode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "workspaceMode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "scratch",
+                                "worktree"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "baseRef": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "branchPrefix": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "defaultModelSource": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "explicit",
+                                "project",
+                                "host",
+                                "t3_default"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Where a launch without modelSelection gets its model: project or host config, or the T3 project default. null: none; pass modelSelection"
+                        }
+                      },
+                      "required": [
+                        "allowed",
+                        "source",
+                        "alias",
+                        "aliases",
+                        "runtimeMode",
+                        "workspaceMode",
+                        "baseRef",
+                        "branchPrefix",
+                        "defaultModelSource"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "guidance": {
+                      "type": "string",
+                      "description": "How to start work here, or why you cannot"
+                    }
+                  },
+                  "required": [
+                    "host",
+                    "projectId",
+                    "name",
+                    "hasDefaultModel",
+                    "pinned",
+                    "archived",
+                    "launch",
+                    "guidance"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "host",
+              "discovery",
+              "available",
+              "error",
+              "readAt",
+              "nextCursor",
+              "total",
+              "projects"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "hosts"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "fleet_status": {
+    "inputRequired": [],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "gateway": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "defaultProject": {
+                "description": "Configured scratch alias for work_start { target: { host } }; null when no machine default is configured",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "choosesWorkspace": {
+                "type": "boolean",
+                "description": "true when the operator configured a workspace probe for this host: work_start then accepts a workspace for named projects and picks one automatically"
+              },
+              "reachable": {
+                "description": "null when the gateway has no credential to ask with; true when T3 answered, even if it refused the credential",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "t3Version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "checkedAt": {
+                "type": "string"
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "credential": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "active",
+                      "renewal_due",
+                      "expired",
+                      "rejected"
+                    ],
+                    "description": "rejected: T3 answered but refused the credential; the operator must re-enroll the host"
+                  },
+                  "expiresAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "daysLeft": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "renewalError": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "message",
+                          "at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "state",
+                  "expiresAt",
+                  "daysLeft",
+                  "renewalError"
+                ],
+                "additionalProperties": false
+              },
+              "maxConcurrentJobs": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "runningJobs": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "queuedJobs": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "discovery": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "true: fleet_projects and fleet_models list this host's T3 projects, models and options"
+                  },
+                  "allowWorkStart": {
+                    "type": "boolean",
+                    "description": "true: work_start may target a discovered T3 project here by id; false: only configured aliases accept work"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "allowWorkStart"
+                ],
+                "additionalProperties": false,
+                "description": "Opt-in discovery of T3 projects and model capabilities on this host"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "defaultProject",
+              "choosesWorkspace",
+              "reachable",
+              "t3Version",
+              "checkedAt",
+              "error",
+              "credential",
+              "maxConcurrentJobs",
+              "runningJobs",
+              "queuedJobs",
+              "discovery"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "alias": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "workspaceMode": {
+                "type": "string",
+                "enum": [
+                  "scratch",
+                  "worktree"
+                ],
+                "description": "scratch uses T3 internal scratch; worktree creates a fresh git worktree and branch"
+              },
+              "runtimeMode": {
+                "type": "string",
+                "enum": [
+                  "approval-required",
+                  "auto-accept-edits",
+                  "auto",
+                  "full-access"
+                ],
+                "description": "How much the worker may do without asking. approval-required (the default): every command or edit that needs approval waits for the operator to approve it in T3, so the job sits in needs_input until then. auto or full-access: jobs run unattended."
+              },
+              "modelConfigured": {
+                "type": "boolean",
+                "description": "true when the gateway config sets the model for this project's jobs. false: T3 uses the project's own default model, and refuses to launch (the job fails with invalid_request) if it has none; the operator fixes that in the gateway config."
+              },
+              "allowWorkStart": {
+                "type": "boolean",
+                "description": "false: work_start is refused here (start_disabled); give the work to a standing job below with work_continue"
+              },
+              "standingJobs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "jobId": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "dispatching",
+                        "running",
+                        "needs_input",
+                        "idle",
+                        "cancel_requested",
+                        "cancelled",
+                        "failed",
+                        "unknown",
+                        "released"
+                      ]
+                    },
+                    "link": {
+                      "description": "Opens the thread in the T3 app",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "jobId",
+                    "title",
+                    "state",
+                    "link"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Long-lived threads the operator registered in this project, such as a coordinator. Send them work with work_continue (jobId) and follow them with work_feed and work_status"
+              }
+            },
+            "required": [
+              "alias",
+              "description",
+              "host",
+              "workspaceMode",
+              "runtimeMode",
+              "modelConfigured",
+              "allowWorkStart",
+              "standingJobs"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "gateway",
+        "hosts",
+        "projects"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "fleet_thread_liveness": {
+    "inputRequired": [
+      "host",
+      "projectId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "readAt": {
+          "type": "string"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "listed": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "considered": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "omitted": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "threads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "threadId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+              },
+              "link": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "parentThreadId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "phase": {
+                "type": "string",
+                "enum": [
+                  "working",
+                  "waiting",
+                  "turn_ended",
+                  "idle"
+                ]
+              },
+              "waitingOn": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "question",
+                      "approval",
+                      "request",
+                      "child"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "activeRunId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "latestRun": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "runId": {
+                        "type": "string"
+                      },
+                      "ordinal": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "requestedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "startedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "completedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "runId",
+                      "ordinal",
+                      "status",
+                      "requestedAt",
+                      "startedAt",
+                      "completedAt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "createdAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "metadataUpdatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "observedAt": {
+                "type": "string"
+              },
+              "settled": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "archived": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "snoozedUntil": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastActivityAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "activitySource": {
+                "type": "string",
+                "enum": [
+                  "timeline",
+                  "run_start",
+                  "none"
+                ]
+              },
+              "activityComplete": {
+                "type": "boolean"
+              },
+              "openItems": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "delegatedActive": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pendingQuestions": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pendingRequests": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "approval": {
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "unclassified",
+                  "none"
+                ]
+              },
+              "pullRequests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "repository": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "number": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "repository",
+                    "number",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provider": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "threadId",
+              "link",
+              "parentThreadId",
+              "title",
+              "status",
+              "phase",
+              "waitingOn",
+              "activeRunId",
+              "latestRun",
+              "createdAt",
+              "metadataUpdatedAt",
+              "observedAt",
+              "settled",
+              "archived",
+              "snoozedUntil",
+              "lastActivityAt",
+              "activitySource",
+              "activityComplete",
+              "openItems",
+              "delegatedActive",
+              "pendingQuestions",
+              "pendingRequests",
+              "approval",
+              "pullRequests",
+              "model",
+              "provider"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "threadId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "threadId",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "host",
+        "projectId",
+        "environmentId",
+        "readAt",
+        "complete",
+        "listed",
+        "considered",
+        "omitted",
+        "threads",
+        "errors"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "fleet_threads": {
+    "inputRequired": [
+      "host",
+      "projectId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "projectId": {
+          "type": "string"
+        },
+        "readAt": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "nextCursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "threads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "threadId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "lastActivityAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "settled": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "settledAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "archived": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "gatewayOwned": {
+                "type": "boolean"
+              },
+              "jobId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "origin": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "gateway",
+                      "standing",
+                      "adopted"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "threadId",
+              "title",
+              "state",
+              "lastActivityAt",
+              "settled",
+              "settledAt",
+              "archived",
+              "gatewayOwned",
+              "jobId",
+              "origin"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "host",
+        "projectId",
+        "readAt",
+        "total",
+        "nextCursor",
+        "threads"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_adopt": {
+    "inputRequired": [
+      "host",
+      "projectId",
+      "threadId",
+      "requestId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "object",
+          "properties": {
+            "pullRequests": {
+              "anyOf": [
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 253,
+                        "pattern": "^[a-zA-Z0-9.-]+$"
+                      },
+                      "repository": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                      },
+                      "number": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "state": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed",
+                              "merged"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "host",
+                      "repository",
+                      "number",
+                      "url",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+            },
+            "pullRequestsCheckedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "jobId": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "standing",
+                "adopted"
+              ]
+            },
+            "adoptedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adoptedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "dispatching",
+                "running",
+                "needs_input",
+                "idle",
+                "cancel_requested",
+                "cancelled",
+                "failed",
+                "unknown",
+                "released"
+              ]
+            },
+            "project": {
+              "type": "string",
+              "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+            },
+            "host": {
+              "type": "string"
+            },
+            "projectId": {
+              "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "projectName": {
+              "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "alias",
+                "discovered"
+              ],
+              "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "explicit",
+                        "project",
+                        "host",
+                        "t3_default"
+                      ],
+                      "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                    },
+                    "selection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The exact modelSelection sent to T3; null when T3 chose"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+            },
+            "title": {
+              "type": "string",
+              "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+            },
+            "workspaceMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "scratch",
+                    "worktree",
+                    "root"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+            },
+            "branch": {
+              "type": "string",
+              "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+            },
+            "standing": {
+              "type": "boolean",
+              "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+            },
+            "waitingOnDelegatedWork": {
+              "type": "boolean",
+              "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+            },
+            "delegatedTasks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+            },
+            "delegatedTasksUntracked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+            },
+            "threadId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The T3 thread, once it exists"
+            },
+            "link": {
+              "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            "updatedAt": {
+              "type": "string",
+              "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+            },
+            "stateChangedAt": {
+              "type": "string",
+              "description": "When the job entered its current state"
+            },
+            "finishedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "startedByYou": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pullRequests",
+            "pullRequestsCheckedAt",
+            "jobId",
+            "origin",
+            "adoptedBy",
+            "adoptedAt",
+            "state",
+            "project",
+            "host",
+            "projectId",
+            "projectName",
+            "source",
+            "model",
+            "title",
+            "workspaceMode",
+            "branch",
+            "standing",
+            "waitingOnDelegatedWork",
+            "delegatedTasks",
+            "delegatedTasksUntracked",
+            "threadId",
+            "link",
+            "createdAt",
+            "updatedAt",
+            "stateChangedAt",
+            "finishedAt",
+            "startedByYou"
+          ],
+          "additionalProperties": false
+        },
+        "created": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "job",
+        "created"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_cancel": {
+    "inputRequired": [
+      "jobId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "object",
+          "properties": {
+            "pullRequests": {
+              "anyOf": [
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 253,
+                        "pattern": "^[a-zA-Z0-9.-]+$"
+                      },
+                      "repository": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                      },
+                      "number": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "state": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed",
+                              "merged"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "host",
+                      "repository",
+                      "number",
+                      "url",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+            },
+            "pullRequestsCheckedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "jobId": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "standing",
+                "adopted"
+              ]
+            },
+            "adoptedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adoptedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "dispatching",
+                "running",
+                "needs_input",
+                "idle",
+                "cancel_requested",
+                "cancelled",
+                "failed",
+                "unknown",
+                "released"
+              ]
+            },
+            "project": {
+              "type": "string",
+              "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+            },
+            "host": {
+              "type": "string"
+            },
+            "projectId": {
+              "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "projectName": {
+              "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "alias",
+                "discovered"
+              ],
+              "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "explicit",
+                        "project",
+                        "host",
+                        "t3_default"
+                      ],
+                      "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                    },
+                    "selection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The exact modelSelection sent to T3; null when T3 chose"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+            },
+            "title": {
+              "type": "string",
+              "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+            },
+            "workspaceMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "scratch",
+                    "worktree",
+                    "root"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+            },
+            "branch": {
+              "type": "string",
+              "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+            },
+            "standing": {
+              "type": "boolean",
+              "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+            },
+            "waitingOnDelegatedWork": {
+              "type": "boolean",
+              "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+            },
+            "delegatedTasks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+            },
+            "delegatedTasksUntracked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+            },
+            "threadId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The T3 thread, once it exists"
+            },
+            "link": {
+              "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            "updatedAt": {
+              "type": "string",
+              "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+            },
+            "stateChangedAt": {
+              "type": "string",
+              "description": "When the job entered its current state"
+            },
+            "finishedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "startedByYou": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pullRequests",
+            "pullRequestsCheckedAt",
+            "jobId",
+            "origin",
+            "adoptedBy",
+            "adoptedAt",
+            "state",
+            "project",
+            "host",
+            "projectId",
+            "projectName",
+            "source",
+            "model",
+            "title",
+            "workspaceMode",
+            "branch",
+            "standing",
+            "waitingOnDelegatedWork",
+            "delegatedTasks",
+            "delegatedTasksUntracked",
+            "threadId",
+            "link",
+            "createdAt",
+            "updatedAt",
+            "stateChangedAt",
+            "finishedAt",
+            "startedByYou"
+          ],
+          "additionalProperties": false
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "cancelled",
+            "cancel_requested",
+            "already_finished",
+            "interrupt_requested",
+            "not_running"
+          ]
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "The job is stopped (a standing job: nothing is running on it)"
+        },
+        "delivered": {
+          "type": "boolean",
+          "description": "T3 has the interrupt request, or none was needed"
+        },
+        "pendingQuestions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Standing job with nothing running: questions T3 still lists for it. They need an answer with work_respond"
+        }
+      },
+      "required": [
+        "job",
+        "outcome",
+        "confirmed",
+        "delivered",
+        "pendingQuestions"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_continue": {
+    "inputRequired": [
+      "jobId",
+      "message",
+      "requestId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "object",
+          "properties": {
+            "pullRequests": {
+              "anyOf": [
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 253,
+                        "pattern": "^[a-zA-Z0-9.-]+$"
+                      },
+                      "repository": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                      },
+                      "number": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "state": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed",
+                              "merged"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "host",
+                      "repository",
+                      "number",
+                      "url",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+            },
+            "pullRequestsCheckedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "jobId": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "standing",
+                "adopted"
+              ]
+            },
+            "adoptedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adoptedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "dispatching",
+                "running",
+                "needs_input",
+                "idle",
+                "cancel_requested",
+                "cancelled",
+                "failed",
+                "unknown",
+                "released"
+              ]
+            },
+            "project": {
+              "type": "string",
+              "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+            },
+            "host": {
+              "type": "string"
+            },
+            "projectId": {
+              "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "projectName": {
+              "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "alias",
+                "discovered"
+              ],
+              "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "explicit",
+                        "project",
+                        "host",
+                        "t3_default"
+                      ],
+                      "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                    },
+                    "selection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The exact modelSelection sent to T3; null when T3 chose"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+            },
+            "title": {
+              "type": "string",
+              "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+            },
+            "workspaceMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "scratch",
+                    "worktree",
+                    "root"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+            },
+            "branch": {
+              "type": "string",
+              "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+            },
+            "standing": {
+              "type": "boolean",
+              "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+            },
+            "waitingOnDelegatedWork": {
+              "type": "boolean",
+              "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+            },
+            "delegatedTasks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+            },
+            "delegatedTasksUntracked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+            },
+            "threadId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The T3 thread, once it exists"
+            },
+            "link": {
+              "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            "updatedAt": {
+              "type": "string",
+              "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+            },
+            "stateChangedAt": {
+              "type": "string",
+              "description": "When the job entered its current state"
+            },
+            "finishedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "startedByYou": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pullRequests",
+            "pullRequestsCheckedAt",
+            "jobId",
+            "origin",
+            "adoptedBy",
+            "adoptedAt",
+            "state",
+            "project",
+            "host",
+            "projectId",
+            "projectName",
+            "source",
+            "model",
+            "title",
+            "workspaceMode",
+            "branch",
+            "standing",
+            "waitingOnDelegatedWork",
+            "delegatedTasks",
+            "delegatedTasksUntracked",
+            "threadId",
+            "link",
+            "createdAt",
+            "updatedAt",
+            "stateChangedAt",
+            "finishedAt",
+            "startedByYou"
+          ],
+          "additionalProperties": false
+        },
+        "delivery": {
+          "type": "string",
+          "description": "started (new turn), steered (active turn), queued (behind it), or accepted (attachments: T3 does not report delivery mode)"
+        },
+        "replayed": {
+          "type": "boolean",
+          "description": "true when this requestId was already delivered; nothing was sent again"
+        }
+      },
+      "required": [
+        "job",
+        "delivery",
+        "replayed"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_feed": {
+    "inputRequired": [],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cursor": {
+                "type": "string",
+                "description": "Feed position of this event"
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "description": "created, state_changed, followup_sent, input_answered, turn_finished, delegated_work_ended, pull_request_opened, pull_request_merged or interrupt_requested"
+              },
+              "fromState": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "queued",
+                      "dispatching",
+                      "running",
+                      "needs_input",
+                      "idle",
+                      "cancel_requested",
+                      "cancelled",
+                      "failed",
+                      "unknown",
+                      "released"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "toState": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "queued",
+                      "dispatching",
+                      "running",
+                      "needs_input",
+                      "idle",
+                      "cancel_requested",
+                      "cancelled",
+                      "failed",
+                      "unknown",
+                      "released"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "project": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "host": {
+                "type": "string"
+              },
+              "projectId": {
+                "description": "The T3 project id, once the job knows it",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "cursor",
+              "jobId",
+              "type",
+              "fromState",
+              "toState",
+              "reason",
+              "code",
+              "at",
+              "project",
+              "title",
+              "host",
+              "projectId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "nextCursor": {
+          "type": "string",
+          "description": "Pass this as cursor next time"
+        },
+        "hasMore": {
+          "type": "boolean",
+          "description": "More events are waiting: call again with nextCursor"
+        },
+        "attention": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pullRequests": {
+                "anyOf": [
+                  {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "host": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 253,
+                          "pattern": "^[a-zA-Z0-9.-]+$"
+                        },
+                        "repository": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                        },
+                        "number": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "state": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "closed",
+                                "merged"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "host",
+                        "repository",
+                        "number",
+                        "url",
+                        "state"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+              },
+              "pullRequestsCheckedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "gateway",
+                  "standing",
+                  "adopted"
+                ]
+              },
+              "adoptedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "adoptedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "dispatching",
+                  "running",
+                  "needs_input",
+                  "idle",
+                  "cancel_requested",
+                  "cancelled",
+                  "failed",
+                  "unknown",
+                  "released"
+                ]
+              },
+              "project": {
+                "type": "string",
+                "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+              },
+              "host": {
+                "type": "string"
+              },
+              "projectId": {
+                "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "projectName": {
+                "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "alias",
+                  "discovered"
+                ],
+                "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+              },
+              "model": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "explicit",
+                          "project",
+                          "host",
+                          "t3_default"
+                        ],
+                        "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                      },
+                      "selection": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The exact modelSelection sent to T3; null when T3 chose"
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "selection"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+              },
+              "title": {
+                "type": "string",
+                "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+              },
+              "workspaceMode": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "scratch",
+                      "worktree",
+                      "root"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+              },
+              "branch": {
+                "type": "string",
+                "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+              },
+              "standing": {
+                "type": "boolean",
+                "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+              },
+              "waitingOnDelegatedWork": {
+                "type": "boolean",
+                "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+              },
+              "delegatedTasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+              },
+              "delegatedTasksUntracked": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+              },
+              "threadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The T3 thread, once it exists"
+              },
+              "link": {
+                "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "updatedAt": {
+                "type": "string",
+                "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+              },
+              "stateChangedAt": {
+                "type": "string",
+                "description": "When the job entered its current state"
+              },
+              "finishedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "startedByYou": {
+                "type": "boolean"
+              },
+              "why": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "pullRequests",
+              "pullRequestsCheckedAt",
+              "jobId",
+              "origin",
+              "adoptedBy",
+              "adoptedAt",
+              "state",
+              "project",
+              "host",
+              "projectId",
+              "projectName",
+              "source",
+              "model",
+              "title",
+              "workspaceMode",
+              "branch",
+              "standing",
+              "waitingOnDelegatedWork",
+              "delegatedTasks",
+              "delegatedTasksUntracked",
+              "threadId",
+              "link",
+              "createdAt",
+              "updatedAt",
+              "stateChangedAt",
+              "finishedAt",
+              "startedByYou",
+              "why"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "events",
+        "nextCursor",
+        "hasMore",
+        "attention"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_list": {
+    "inputRequired": [],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pullRequests": {
+                "anyOf": [
+                  {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "host": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 253,
+                          "pattern": "^[a-zA-Z0-9.-]+$"
+                        },
+                        "repository": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300,
+                          "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                        },
+                        "number": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "url": {
+                          "type": "string",
+                          "maxLength": 1000
+                        },
+                        "state": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "closed",
+                                "merged"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "host",
+                        "repository",
+                        "number",
+                        "url",
+                        "state"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+              },
+              "pullRequestsCheckedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "gateway",
+                  "standing",
+                  "adopted"
+                ]
+              },
+              "adoptedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "adoptedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "dispatching",
+                  "running",
+                  "needs_input",
+                  "idle",
+                  "cancel_requested",
+                  "cancelled",
+                  "failed",
+                  "unknown",
+                  "released"
+                ]
+              },
+              "project": {
+                "type": "string",
+                "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+              },
+              "host": {
+                "type": "string"
+              },
+              "projectId": {
+                "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "projectName": {
+                "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "alias",
+                  "discovered"
+                ],
+                "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+              },
+              "model": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "explicit",
+                          "project",
+                          "host",
+                          "t3_default"
+                        ],
+                        "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                      },
+                      "selection": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The exact modelSelection sent to T3; null when T3 chose"
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "selection"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+              },
+              "title": {
+                "type": "string",
+                "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+              },
+              "workspaceMode": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "scratch",
+                      "worktree",
+                      "root"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+              },
+              "branch": {
+                "type": "string",
+                "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+              },
+              "standing": {
+                "type": "boolean",
+                "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+              },
+              "waitingOnDelegatedWork": {
+                "type": "boolean",
+                "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+              },
+              "delegatedTasks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+              },
+              "delegatedTasksUntracked": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+              },
+              "threadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048,
+                    "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The T3 thread, once it exists"
+              },
+              "link": {
+                "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "updatedAt": {
+                "type": "string",
+                "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+              },
+              "stateChangedAt": {
+                "type": "string",
+                "description": "When the job entered its current state"
+              },
+              "finishedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "startedByYou": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "pullRequests",
+              "pullRequestsCheckedAt",
+              "jobId",
+              "origin",
+              "adoptedBy",
+              "adoptedAt",
+              "state",
+              "project",
+              "host",
+              "projectId",
+              "projectName",
+              "source",
+              "model",
+              "title",
+              "workspaceMode",
+              "branch",
+              "standing",
+              "waitingOnDelegatedWork",
+              "delegatedTasks",
+              "delegatedTasksUntracked",
+              "threadId",
+              "link",
+              "createdAt",
+              "updatedAt",
+              "stateChangedAt",
+              "finishedAt",
+              "startedByYou"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "jobs"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_messages": {
+    "inputRequired": [
+      "jobId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "object",
+          "properties": {
+            "pullRequests": {
+              "anyOf": [
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 253,
+                        "pattern": "^[a-zA-Z0-9.-]+$"
+                      },
+                      "repository": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                      },
+                      "number": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "state": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed",
+                              "merged"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "host",
+                      "repository",
+                      "number",
+                      "url",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+            },
+            "pullRequestsCheckedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "jobId": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "standing",
+                "adopted"
+              ]
+            },
+            "adoptedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adoptedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "dispatching",
+                "running",
+                "needs_input",
+                "idle",
+                "cancel_requested",
+                "cancelled",
+                "failed",
+                "unknown",
+                "released"
+              ]
+            },
+            "project": {
+              "type": "string",
+              "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+            },
+            "host": {
+              "type": "string"
+            },
+            "projectId": {
+              "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "projectName": {
+              "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "alias",
+                "discovered"
+              ],
+              "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "explicit",
+                        "project",
+                        "host",
+                        "t3_default"
+                      ],
+                      "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                    },
+                    "selection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The exact modelSelection sent to T3; null when T3 chose"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+            },
+            "title": {
+              "type": "string",
+              "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+            },
+            "workspaceMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "scratch",
+                    "worktree",
+                    "root"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+            },
+            "branch": {
+              "type": "string",
+              "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+            },
+            "standing": {
+              "type": "boolean",
+              "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+            },
+            "waitingOnDelegatedWork": {
+              "type": "boolean",
+              "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+            },
+            "delegatedTasks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+            },
+            "delegatedTasksUntracked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+            },
+            "threadId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The T3 thread, once it exists"
+            },
+            "link": {
+              "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            "updatedAt": {
+              "type": "string",
+              "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+            },
+            "stateChangedAt": {
+              "type": "string",
+              "description": "When the job entered its current state"
+            },
+            "finishedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "startedByYou": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pullRequests",
+            "pullRequestsCheckedAt",
+            "jobId",
+            "origin",
+            "adoptedBy",
+            "adoptedAt",
+            "state",
+            "project",
+            "host",
+            "projectId",
+            "projectName",
+            "source",
+            "model",
+            "title",
+            "workspaceMode",
+            "branch",
+            "standing",
+            "waitingOnDelegatedWork",
+            "delegatedTasks",
+            "delegatedTasksUntracked",
+            "threadId",
+            "link",
+            "createdAt",
+            "updatedAt",
+            "stateChangedAt",
+            "finishedAt",
+            "startedByYou"
+          ],
+          "additionalProperties": false
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Position in the thread; pass it as before or after to page from this message"
+              },
+              "type": {
+                "type": "string",
+                "description": "assistant_message or proposed_plan"
+              },
+              "status": {
+                "type": "string",
+                "description": "pending or running: still being written, read it again later"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "textTruncated": {
+                "type": "boolean",
+                "description": "text is cut at maxChars"
+              },
+              "length": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The full length in characters when text is all of it; null when it is cut"
+              }
+            },
+            "required": [
+              "position",
+              "type",
+              "status",
+              "updatedAt",
+              "text",
+              "textTruncated",
+              "length"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Oldest first"
+        },
+        "earlier": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pass as before for older messages; null when there are none"
+        },
+        "later": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Pass as after for newer messages"
+        },
+        "hasMore": {
+          "type": "boolean",
+          "description": "More messages wait in the direction you read: older ones, or newer ones with after"
+        }
+      },
+      "required": [
+        "job",
+        "messages",
+        "earlier",
+        "later",
+        "hasMore"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_notifications": {
+    "inputRequired": [],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "projects": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "jobs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "host": {
+                      "type": "string"
+                    },
+                    "projectId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "host",
+                    "projectId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "events": {
+                "minItems": 1,
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "needs_input",
+                    "idle",
+                    "failed",
+                    "cancelled",
+                    "delegated_work_ended",
+                    "running",
+                    "pull_request_opened",
+                    "pull_request_merged",
+                    "credential_alert",
+                    "credential_resolved"
+                  ]
+                }
+              },
+              "health": {
+                "type": "object",
+                "properties": {
+                  "lastSuccessAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lastFailureAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "failureStreak": {
+                    "type": "number"
+                  },
+                  "deadLettered": {
+                    "type": "number"
+                  },
+                  "pending": {
+                    "type": "number"
+                  },
+                  "overflowCount": {
+                    "type": "number"
+                  },
+                  "replayFloorCursor": {
+                    "type": "string"
+                  },
+                  "oldestReplayAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "lastSuccessAt",
+                  "lastFailureAt",
+                  "failureStreak",
+                  "deadLettered",
+                  "pending",
+                  "overflowCount",
+                  "replayFloorCursor",
+                  "oldestReplayAt"
+                ],
+                "additionalProperties": false
+              },
+              "healthAvailable": {
+                "type": "boolean",
+                "description": "false: aggregate connection history is withheld under project restrictions; health counters are placeholders"
+              },
+              "subscriptions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "jobId": {
+                      "type": "string"
+                    },
+                    "events": {
+                      "minItems": 1,
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "needs_input",
+                          "idle",
+                          "failed",
+                          "cancelled",
+                          "delegated_work_ended",
+                          "running",
+                          "pull_request_opened",
+                          "pull_request_merged",
+                          "credential_alert",
+                          "credential_resolved"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "jobId",
+                    "events"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "hosts",
+              "projects",
+              "jobs",
+              "targets",
+              "events",
+              "health",
+              "healthAvailable",
+              "subscriptions"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "connections"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_replay": {
+    "inputRequired": [
+      "connectionId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "queued": {
+          "type": "number"
+        },
+        "skipped": {
+          "type": "number"
+        },
+        "nextCursor": {
+          "type": "string"
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "retentionGap": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "queued",
+        "skipped",
+        "nextCursor",
+        "hasMore",
+        "retentionGap"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_respond": {
+    "inputRequired": [
+      "jobId",
+      "requestId",
+      "answers"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "object",
+          "properties": {
+            "pullRequests": {
+              "anyOf": [
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 253,
+                        "pattern": "^[a-zA-Z0-9.-]+$"
+                      },
+                      "repository": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                      },
+                      "number": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "state": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed",
+                              "merged"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "host",
+                      "repository",
+                      "number",
+                      "url",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+            },
+            "pullRequestsCheckedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "jobId": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "standing",
+                "adopted"
+              ]
+            },
+            "adoptedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adoptedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "dispatching",
+                "running",
+                "needs_input",
+                "idle",
+                "cancel_requested",
+                "cancelled",
+                "failed",
+                "unknown",
+                "released"
+              ]
+            },
+            "project": {
+              "type": "string",
+              "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+            },
+            "host": {
+              "type": "string"
+            },
+            "projectId": {
+              "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "projectName": {
+              "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "alias",
+                "discovered"
+              ],
+              "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "explicit",
+                        "project",
+                        "host",
+                        "t3_default"
+                      ],
+                      "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                    },
+                    "selection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The exact modelSelection sent to T3; null when T3 chose"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+            },
+            "title": {
+              "type": "string",
+              "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+            },
+            "workspaceMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "scratch",
+                    "worktree",
+                    "root"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+            },
+            "branch": {
+              "type": "string",
+              "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+            },
+            "standing": {
+              "type": "boolean",
+              "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+            },
+            "waitingOnDelegatedWork": {
+              "type": "boolean",
+              "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+            },
+            "delegatedTasks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+            },
+            "delegatedTasksUntracked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+            },
+            "threadId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The T3 thread, once it exists"
+            },
+            "link": {
+              "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            "updatedAt": {
+              "type": "string",
+              "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+            },
+            "stateChangedAt": {
+              "type": "string",
+              "description": "When the job entered its current state"
+            },
+            "finishedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "startedByYou": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pullRequests",
+            "pullRequestsCheckedAt",
+            "jobId",
+            "origin",
+            "adoptedBy",
+            "adoptedAt",
+            "state",
+            "project",
+            "host",
+            "projectId",
+            "projectName",
+            "source",
+            "model",
+            "title",
+            "workspaceMode",
+            "branch",
+            "standing",
+            "waitingOnDelegatedWork",
+            "delegatedTasks",
+            "delegatedTasksUntracked",
+            "threadId",
+            "link",
+            "createdAt",
+            "updatedAt",
+            "stateChangedAt",
+            "finishedAt",
+            "startedByYou"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_settle": {
+    "inputRequired": [
+      "jobId",
+      "requestId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "object",
+          "properties": {
+            "pullRequests": {
+              "anyOf": [
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 253,
+                        "pattern": "^[a-zA-Z0-9.-]+$"
+                      },
+                      "repository": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                      },
+                      "number": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "state": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed",
+                              "merged"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "host",
+                      "repository",
+                      "number",
+                      "url",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+            },
+            "pullRequestsCheckedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "jobId": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "standing",
+                "adopted"
+              ]
+            },
+            "adoptedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adoptedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "dispatching",
+                "running",
+                "needs_input",
+                "idle",
+                "cancel_requested",
+                "cancelled",
+                "failed",
+                "unknown",
+                "released"
+              ]
+            },
+            "project": {
+              "type": "string",
+              "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+            },
+            "host": {
+              "type": "string"
+            },
+            "projectId": {
+              "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "projectName": {
+              "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "alias",
+                "discovered"
+              ],
+              "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "explicit",
+                        "project",
+                        "host",
+                        "t3_default"
+                      ],
+                      "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                    },
+                    "selection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The exact modelSelection sent to T3; null when T3 chose"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+            },
+            "title": {
+              "type": "string",
+              "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+            },
+            "workspaceMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "scratch",
+                    "worktree",
+                    "root"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+            },
+            "branch": {
+              "type": "string",
+              "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+            },
+            "standing": {
+              "type": "boolean",
+              "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+            },
+            "waitingOnDelegatedWork": {
+              "type": "boolean",
+              "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+            },
+            "delegatedTasks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+            },
+            "delegatedTasksUntracked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+            },
+            "threadId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The T3 thread, once it exists"
+            },
+            "link": {
+              "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            "updatedAt": {
+              "type": "string",
+              "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+            },
+            "stateChangedAt": {
+              "type": "string",
+              "description": "When the job entered its current state"
+            },
+            "finishedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "startedByYou": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pullRequests",
+            "pullRequestsCheckedAt",
+            "jobId",
+            "origin",
+            "adoptedBy",
+            "adoptedAt",
+            "state",
+            "project",
+            "host",
+            "projectId",
+            "projectName",
+            "source",
+            "model",
+            "title",
+            "workspaceMode",
+            "branch",
+            "standing",
+            "waitingOnDelegatedWork",
+            "delegatedTasks",
+            "delegatedTasksUntracked",
+            "threadId",
+            "link",
+            "createdAt",
+            "updatedAt",
+            "stateChangedAt",
+            "finishedAt",
+            "startedByYou"
+          ],
+          "additionalProperties": false
+        },
+        "settled": {
+          "type": "boolean"
+        },
+        "settledAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "replayed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "job",
+        "settled",
+        "settledAt",
+        "replayed"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_start": {
+    "inputRequired": [
+      "task",
+      "requestId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "object",
+          "properties": {
+            "pullRequests": {
+              "anyOf": [
+                {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 253,
+                        "pattern": "^[a-zA-Z0-9.-]+$"
+                      },
+                      "repository": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                      },
+                      "number": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 1000
+                      },
+                      "state": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "closed",
+                              "merged"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "host",
+                      "repository",
+                      "number",
+                      "url",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+            },
+            "pullRequestsCheckedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "jobId": {
+              "type": "string"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "gateway",
+                "standing",
+                "adopted"
+              ]
+            },
+            "adoptedBy": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "adoptedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "dispatching",
+                "running",
+                "needs_input",
+                "idle",
+                "cancel_requested",
+                "cancelled",
+                "failed",
+                "unknown",
+                "released"
+              ]
+            },
+            "project": {
+              "type": "string",
+              "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+            },
+            "host": {
+              "type": "string"
+            },
+            "projectId": {
+              "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "projectName": {
+              "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "alias",
+                "discovered"
+              ],
+              "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "explicit",
+                        "project",
+                        "host",
+                        "t3_default"
+                      ],
+                      "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                    },
+                    "selection": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The exact modelSelection sent to T3; null when T3 chose"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "selection"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+            },
+            "title": {
+              "type": "string",
+              "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+            },
+            "workspaceMode": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "scratch",
+                    "worktree",
+                    "root"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+            },
+            "branch": {
+              "type": "string",
+              "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+            },
+            "standing": {
+              "type": "boolean",
+              "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+            },
+            "waitingOnDelegatedWork": {
+              "type": "boolean",
+              "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+            },
+            "delegatedTasks": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+            },
+            "delegatedTasksUntracked": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+            },
+            "threadId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The T3 thread, once it exists"
+            },
+            "link": {
+              "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "createdAt": {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            "updatedAt": {
+              "type": "string",
+              "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+            },
+            "stateChangedAt": {
+              "type": "string",
+              "description": "When the job entered its current state"
+            },
+            "finishedAt": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "startedByYou": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pullRequests",
+            "pullRequestsCheckedAt",
+            "jobId",
+            "origin",
+            "adoptedBy",
+            "adoptedAt",
+            "state",
+            "project",
+            "host",
+            "projectId",
+            "projectName",
+            "source",
+            "model",
+            "title",
+            "workspaceMode",
+            "branch",
+            "standing",
+            "waitingOnDelegatedWork",
+            "delegatedTasks",
+            "delegatedTasksUntracked",
+            "threadId",
+            "link",
+            "createdAt",
+            "updatedAt",
+            "stateChangedAt",
+            "finishedAt",
+            "startedByYou"
+          ],
+          "additionalProperties": false
+        },
+        "created": {
+          "type": "boolean",
+          "description": "false when this requestId was already used: the existing job"
+        }
+      },
+      "required": [
+        "job",
+        "created"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_status": {
+    "inputRequired": [
+      "jobId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "pullRequests": {
+          "anyOf": [
+            {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253,
+                    "pattern": "^[a-zA-Z0-9.-]+$"
+                  },
+                  "repository": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "pattern": "^[a-zA-Z0-9_.-]+\\/[a-zA-Z0-9_.-]+$"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "state": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "open",
+                          "closed",
+                          "merged"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "host",
+                  "repository",
+                  "number",
+                  "url",
+                  "state"
+                ],
+                "additionalProperties": false
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Cached T3-linked PRs, at most 20 shown: open ones first, then the newest. The gateway follows up to 200 per job, so older ones may be left out; the text summary says how many are followed. null means unknown, [] means none. PR states can lag T3/GitHub."
+        },
+        "pullRequestsCheckedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobId": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "gateway",
+            "standing",
+            "adopted"
+          ]
+        },
+        "adoptedBy": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "adoptedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "dispatching",
+            "running",
+            "needs_input",
+            "idle",
+            "cancel_requested",
+            "cancelled",
+            "failed",
+            "unknown",
+            "released"
+          ]
+        },
+        "project": {
+          "type": "string",
+          "description": "The configured project alias, or for a job targeted by T3 project id without one, the internal ref @<host>/<projectId>"
+        },
+        "host": {
+          "type": "string"
+        },
+        "projectId": {
+          "description": "The T3 project id: known from the start for targeted jobs, from dispatch for alias jobs",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "projectName": {
+          "description": "The T3 project title, recorded for jobs started with a discovered target or a modelSelection on a worktree alias; null for scratch jobs and when the stored launch plan could not be read",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "alias",
+            "discovered"
+          ],
+          "description": "alias: launched with a configured project's settings; discovered: into a T3 project no alias names, with the host's discovery policy"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "explicit",
+                    "project",
+                    "host",
+                    "t3_default"
+                  ],
+                  "description": "explicit: your modelSelection; project or host: the gateway config; t3_default: the T3 project default"
+                },
+                "selection": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {}
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The exact modelSelection sent to T3; null when T3 chose"
+                }
+              },
+              "required": [
+                "source",
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Recorded for scratch, targeted or explicitly selected jobs; null for alias-only worktree jobs, whose model comes from the config at dispatch, and when the stored launch plan could not be read"
+        },
+        "title": {
+          "type": "string",
+          "description": "The T3 thread title; a launched job's ends with the marker [job:<jobId>], a standing job's is the title the operator gave it"
+        },
+        "workspaceMode": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "scratch",
+                "worktree",
+                "root"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "scratch for T3 internal scratch; worktree for a fresh worktree on its own branch; root for the project's own folder (one root job per folder runs at a time); null when unknown: an adopted standing thread, a job on a host that chooses workspaces whose workspace is decided when it launches (still queued), or a job whose stored launch plan could not be read (a queued one then fails with database_error and is never launched; one with a thread carries on)"
+        },
+        "branch": {
+          "type": "string",
+          "description": "The git branch of the job worktree; empty for scratch or root work (a standing job: its thread's branch, or empty)"
+        },
+        "standing": {
+          "type": "boolean",
+          "description": "true for a standing job: a long-lived T3 thread the operator registered (for example a coordinator), not one work_start launched. Send it work with work_continue; work_cancel only interrupts its current turn, and it stays open"
+        },
+        "waitingOnDelegatedWork": {
+          "type": "boolean",
+          "description": "true while work the thread delegated to other threads (T3 subagents) is still running, from T3's own status of that work. An idle job in this state resumes by itself when that work is done: do not send it new instructions, wait for its next turn. When this flag and the reply text disagree, trust the flag"
+        },
+        "delegatedTasks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Titles of the delegated work still running (see waitingOnDelegatedWork)"
+        },
+        "delegatedTasksUntracked": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Delegated tasks beyond the 200 the gateway follows. While above 0, waitingOnDelegatedWork stays true until the job has run a new turn; ask the coordinator for status before sending more work"
+        },
+        "threadId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The T3 thread, once it exists"
+        },
+        "link": {
+          "description": "Opens the job thread in the T3 app: give it to the person when you mention the job. null until the thread exists",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "When substantive job data last changed; freshness-only PR checks do not bump this"
+        },
+        "stateChangedAt": {
+          "type": "string",
+          "description": "When the job entered its current state"
+        },
+        "finishedAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startedByYou": {
+          "type": "boolean"
+        },
+        "settled": {
+          "description": "Live T3 settlement state; null when unavailable or unsupported",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "settledAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stateMeaning": {
+          "type": "string"
+        },
+        "pendingRequests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "requestId": {
+                "type": "string"
+              },
+              "questions": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "header": {
+                          "type": "string"
+                        },
+                        "question": {
+                          "type": "string"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "description",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "multiSelect": {
+                          "description": "null: T3 did not specify the selection rule",
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "allowCustomAnswer": {
+                          "description": "null: T3 did not specify whether custom text is allowed",
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "required": {
+                          "description": "null: T3 did not specify whether this answer is required",
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "header",
+                        "question",
+                        "options",
+                        "multiSelect",
+                        "allowCustomAnswer",
+                        "required"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "questionsUnavailable": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "temporarily_unreadable",
+                      "read_limit",
+                      "too_large"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Why questions is null: retry, select pendingRequestId, or answer in T3 when too large"
+              }
+            },
+            "required": [
+              "requestId",
+              "questions",
+              "questionsUnavailable"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Questions the worker is waiting on; answer with work_respond"
+        },
+        "waitingForApproval": {
+          "type": "boolean",
+          "description": "Blocked on a permission approval that only the operator can give in T3"
+        },
+        "latestMessageExcerpt": {
+          "description": "The start of the worker's latest message, bounded",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "excerptTruncated": {
+          "type": "boolean",
+          "description": "The excerpt stops short of the message: read it in full with work_messages"
+        },
+        "latestActivityAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hostUnreachableSince": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "ISO 8601"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set while the gateway cannot reach the host; the job state is kept"
+        },
+        "lastError": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recentEvents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cursor": {
+                "type": "string",
+                "description": "Feed position of this event"
+              },
+              "jobId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "description": "created, state_changed, followup_sent, input_answered, turn_finished, delegated_work_ended, pull_request_opened, pull_request_merged or interrupt_requested"
+              },
+              "fromState": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "queued",
+                      "dispatching",
+                      "running",
+                      "needs_input",
+                      "idle",
+                      "cancel_requested",
+                      "cancelled",
+                      "failed",
+                      "unknown",
+                      "released"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "toState": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "queued",
+                      "dispatching",
+                      "running",
+                      "needs_input",
+                      "idle",
+                      "cancel_requested",
+                      "cancelled",
+                      "failed",
+                      "unknown",
+                      "released"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "description": "ISO 8601"
+              }
+            },
+            "required": [
+              "cursor",
+              "jobId",
+              "type",
+              "fromState",
+              "toState",
+              "reason",
+              "code",
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "pullRequests",
+        "pullRequestsCheckedAt",
+        "jobId",
+        "origin",
+        "adoptedBy",
+        "adoptedAt",
+        "state",
+        "project",
+        "host",
+        "projectId",
+        "projectName",
+        "source",
+        "model",
+        "title",
+        "workspaceMode",
+        "branch",
+        "standing",
+        "waitingOnDelegatedWork",
+        "delegatedTasks",
+        "delegatedTasksUntracked",
+        "threadId",
+        "link",
+        "createdAt",
+        "updatedAt",
+        "stateChangedAt",
+        "finishedAt",
+        "startedByYou",
+        "settled",
+        "settledAt",
+        "stateMeaning",
+        "pendingRequests",
+        "waitingForApproval",
+        "latestMessageExcerpt",
+        "excerptTruncated",
+        "latestActivityAt",
+        "hostUnreachableSince",
+        "lastError",
+        "recentEvents"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  },
+  "work_subscribe": {
+    "inputRequired": [
+      "connectionId",
+      "jobId"
+    ],
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "subscribed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "subscribed"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    }
+  }
+}

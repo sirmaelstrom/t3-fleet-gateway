@@ -808,6 +808,7 @@ export class JobStore {
     }
     if (!['queued', 'dispatching', 'cancel_requested'].includes(options.to)) this.clearLaunchAttachments(id);
     for (const event of options.events ?? []) this.#insertEvent(id, event.type, current.state, options.to, event.detail ?? {}, now, options.turnRunId);
+    if (current.state !== options.to && isTerminal(options.to)) this.#webhooks.releaseJob(id);
     if (outcome.contended) this.#insertContended(id, options.to, now);
     return this.get(id);
   }
@@ -1196,6 +1197,7 @@ export class JobStore {
     const result = this.#db
       .prepare('INSERT INTO job_events (job_id, type, from_state, to_state, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)')
       .run(jobId, type, from, to, json, now);
-    this.#webhooks.capture({ id: Number(result.lastInsertRowid), jobId, type, fromState: from, toState: to, detail, createdAt: now }, this.require(jobId), turnRunId);
+    const uncovered = this.#webhooks.capture({ id: Number(result.lastInsertRowid), jobId, type, fromState: from, toState: to, detail, createdAt: now }, this.require(jobId), turnRunId);
+    for (const connectionId of uncovered) this.#logger.warn('webhooks.owner_job_unbound', { connectionId, jobId });
   }
 }

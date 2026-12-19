@@ -16,4 +16,4 @@ npm run check                            # typecheck + test + privacy:check
 ## Notes
 
 - Public repository: use synthetic placeholders only (`main`, `example-org/example-repo`, `https://gateway.example.ts.net`, RFC 5737 IPs) and run `npm run privacy:check`.
-- MCP tools live in `src/mcp/` and register in `src/gateway.ts`; executable invariants live in `test/invariants.test.ts`.
+- MCP tools live in `src/mcp/` and register in `src/gateway.ts`; executable invariants live in `test/invariants.test.ts` and MCP output schema stability is pinned by `test/tool-schemas.test.ts`.

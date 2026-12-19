@@ -2,6 +2,7 @@ import * as z from 'zod';
 import type { GatewayServices } from '../gateway.ts';
 import { OPERATE_SCOPE, READ_SCOPE } from '../oauth/scopes.ts';
 import { WEBHOOK_EVENTS } from '../webhooks/config.ts';
+import type { WebhookStore } from '../webhooks/store.ts';
 import { defineTool, type GatewayTool } from './tools.ts';
 
 const connectionId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
@@ -11,6 +12,27 @@ const health = z.object({
   deadLettered: z.number(), pending: z.number(), overflowCount: z.number(), replayFloorCursor: z.string(), oldestReplayAt: z.string().nullable(),
 });
 
+type OwnedConnection = ReturnType<WebhookStore['ownedConnections']>[number];
+
+function deliveryHealth(h: OwnedConnection['health']): z.infer<typeof health> {
+  return { lastSuccessAt: h.lastSuccessAt, lastFailureAt: h.lastFailureAt, failureStreak: h.failureStreak, deadLettered: h.deadLettered,
+    pending: h.pending, overflowCount: h.overflowCount, replayFloorCursor: h.replayFloorCursor, oldestReplayAt: h.oldestReplayAt };
+}
+
+/** Summary lines for one connection: how it chooses jobs, the jobs opted out of it, and the jobs it skipped in seven days. */
+function connectionLines(c: OwnedConnection): string[] {
+  const lines = [c.bindOwnerJobs
+    ? `${c.id}: covers every job you start through the gateway (bindOwnerJobs); call work_subscribe only to narrow a job's events or opt it out.`
+    : `${c.id}: sends only jobs you subscribe with work_subscribe.`];
+  const optedOut = c.subscriptions.filter((s) => s.events.length === 0).map((s) => s.jobId);
+  if (optedOut.length) lines.push(`${c.id}: opted out: ${optedOut.join(', ')}.`);
+  if (c.healthAvailable && c.health.uncoveredJobs > 0) {
+    lines.push(`${c.id}: ${c.health.uncoveredJobs} of your job(s) had events in the last seven days that this connection did not send ` +
+      `(no subscription, opted out or narrowed); last at ${c.health.lastUncoveredAt}. Use work_feed for them.`);
+  }
+  return lines;
+}
+
 /** Bot operations use only operator-provisioned destinations, never caller-supplied URLs or credentials. */
 export function notificationTools(services: GatewayServices): GatewayTool[] {
   return [
@@ -18,7 +40,9 @@ export function notificationTools(services: GatewayServices): GatewayTool[] {
       name: 'work_notifications', title: 'Your notification connections', scope: READ_SCOPE, readOnly: true,
       description: 'List notification connections the operator assigned to your client, their event/host/project ceilings, job subscriptions and ' +
         'delivery health. Requires Read on every connection host. No receiver URLs or credentials are returned. Dead-letter and overflow counts ' +
-        'are cumulative; use work_replay for retained events and work_feed for older catch-up. No connections means ask the operator to provision one.',
+        'are cumulative; use work_replay for retained events and work_feed for older catch-up. No connections means ask the operator to provision one. ' +
+        'The text also says, per connection, whether it covers every job you start (bindOwnerJobs), which jobs are opted out of it, and how many ' +
+        'of your jobs it skipped in the last seven days. subscriptions lists the jobs subscribed with their events.',
       inputSchema: z.strictObject({}),
       outputSchema: z.object({ connections: z.array(z.object({
         id: z.string(), hosts: z.array(z.string()), projects: z.array(z.string()), jobs: z.array(z.string()),
@@ -27,9 +51,12 @@ export function notificationTools(services: GatewayServices): GatewayTool[] {
         subscriptions: z.array(z.object({ jobId: z.string(), events })),
       })) }),
       async run(_input, caller) {
-        const connections = services.webhooks.ownedConnections(caller).map(({ id, hosts, projects, jobs, targets, events, health, healthAvailable, subscriptions }) =>
-          ({ id, hosts, projects, jobs, targets, events, health, healthAvailable, subscriptions }));
-        return { structured: { connections }, summary: `${connections.length} notification connection(s) assigned to this client.` };
+        const owned = services.webhooks.ownedConnections(caller);
+        const connections = owned.map(({ id, hosts, projects, jobs, targets, events, health, healthAvailable, subscriptions }) =>
+          ({ id, hosts, projects, jobs, targets, events, health: deliveryHealth(health), healthAvailable,
+            subscriptions: subscriptions.filter((s) => s.events.length > 0) }));
+        return { structured: { connections },
+          summary: [`${connections.length} notification connection(s) assigned to this client.`, ...owned.flatMap(connectionLines)].join('\n') };
       },
     }),
     defineTool({
@@ -37,12 +64,19 @@ export function notificationTools(services: GatewayServices): GatewayTool[] {
       description: 'Subscribe your own work_start job to an operator-provisioned notification connection. Call after work_start or before ' +
         'work_continue; use work_feed for the interval before subscription. Requires ownership of both connection and job, and Operate on every ' +
         'connection host. Events default to the connection ceiling; repeated identical calls are safe. At most 100 jobs per connection. ' +
-        'remove stops future capture only; already captured notices can still arrive. No destinations or credentials are accepted.',
+        'remove stops future capture only; already captured notices can still arrive. No destinations or credentials are accepted. ' +
+        'On a connection that covers every job you start (work_notifications says so), call this only to narrow a job\'s events, or with ' +
+        'remove to opt it out. A job that has ended cannot be subscribed (job_state_conflict). Otherwise, at 100 jobs the least recently ' +
+        'active idle job gives up its subscription; the reply text names it. The text of work_start and work_status says which events each ' +
+        'of your connections sends for a job.',
       inputSchema: z.strictObject({ connectionId, jobId: z.string().min(1).max(64), events: events.optional(), remove: z.boolean().default(false) }),
       outputSchema: z.object({ subscribed: z.boolean() }),
       async run(input, caller) {
-        services.webhooks.subscribe(caller, input.connectionId, input.jobId, input.events, input.remove);
-        return { structured: { subscribed: !input.remove }, summary: input.remove ? 'Job subscription removed.' : 'Job subscription saved.' };
+        const { evictedJobId } = services.webhooks.subscribe(caller, input.connectionId, input.jobId, input.events, input.remove);
+        if (evictedJobId) services.logger.warn('webhooks.owner_binding_evicted', { connectionId: input.connectionId, jobId: evictedJobId });
+        const summary = input.remove ? 'Job subscription removed.' : 'Job subscription saved.';
+        return { structured: { subscribed: !input.remove },
+          summary: evictedJobId ? `${summary} The connection was full; job ${evictedJobId} is no longer subscribed.` : summary };
       },
     }),
     defineTool({

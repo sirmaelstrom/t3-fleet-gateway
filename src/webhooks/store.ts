@@ -7,6 +7,7 @@ import { transaction, type Database } from '../db/database.ts';
 import { GatewayError } from '../errors.ts';
 import { displayPullRequests } from '../jobs/pullRequests.ts';
 import type { Job, JobEvent } from '../jobs/store.ts';
+import { isTerminal, TERMINAL_STATES } from '../jobs/states.ts';
 import { permits, type Scope } from '../oauth/scopes.ts';
 import type { Clock } from '../time.ts';
 import { DEFAULT_WEBHOOK_EVENTS, loadRoute, usesDefaultEvents, type PreciseFilters, type SubscriptionConfig, type WebhookEventType, type WebhookRoute, type WebhooksConfig } from './config.ts';
@@ -20,7 +21,14 @@ const MAX_HISTORY = 1000;
 export const ARCHIVE_RETENTION_MS = 7 * 24 * 60 * 60_000;
 export const MAX_ARCHIVE_EVENTS = 10_000;
 export const MAX_JOB_BINDINGS = 100;
+/** How far back the read-time count of owner jobs whose events an owner connection did not send looks. */
+export const UNCOVERED_WINDOW_MS = 7 * 24 * 60 * 60_000;
+/** The count reads at most this many of the newest feed events. */
+export const UNCOVERED_SCAN_EVENTS = 10_000;
+const MAX_REPORTED_UNCOVERED = 10_000;
 export interface NotificationCaller { clientId: string; scopes: readonly Scope[] }
+/** An owner connection that could notify about a job, with the job events it would send ([] means none). */
+export interface JobNotification { connectionId: string; events: WebhookEventType[] }
 export interface ReplayInput { afterCursor?: string; since?: string; limit?: number }
 export interface ReplayResult { queued: number; skipped: number; nextCursor: string; hasMore: boolean; retentionGap: boolean }
 export interface WebhookHealth {
@@ -32,6 +40,9 @@ export interface WebhookHealth {
   overflowCount: number;
   replayFloorCursor: string;
   oldestReplayAt: string | null;
+  /** Owner connections only: the owner's gateway jobs with an event in the last seven days that matched everything but a subscription. */
+  uncoveredJobs: number;
+  lastUncoveredAt: string | null;
 }
 function notFound(): never { throw new GatewayError('not_found', 'Notification connection or job was not found.'); }
 
@@ -50,6 +61,8 @@ export interface WebhookConnection {
   clients: string[];
   events: WebhookEventType[];
   ownerClientId: string | null;
+  /** Present only when set, so connections without the setting look exactly as before. */
+  bindOwnerJobs?: true;
   lastTest: { at: string; outcome: AttemptOutcome; statusCode: number | null } | null;
 }
 export type WebhookConnectionErrorCode = 'not_found' | 'connection_conflict' | 'file_managed' | 'connection_limit' | 'test_failed';
@@ -85,7 +98,10 @@ export interface WebhookPayload {
   excerpt?: string | null;
   excerptTruncated?: boolean;
 }
-type SubscriptionSettings = Pick<SubscriptionConfig, 'events' | 'projects' | 'hosts' | 'targets' | 'excerptChars' | 'jobs' | 'clients' | 'ownerClientId'>;
+type SubscriptionSettings = Pick<SubscriptionConfig, 'events' | 'projects' | 'hosts' | 'targets' | 'excerptChars' | 'jobs' | 'clients' | 'ownerClientId' | 'bindOwnerJobs'>;
+/** The job fields route matching reads; the same at capture and in the read-time count. */
+type MatchJob = Pick<Job, 'id' | 'hostId' | 'projectAlias' | 't3ProjectId' | 'clientId' | 'origin'>;
+const JOB_EVENT_TYPES = new Set<WebhookEventType>(['needs_input', 'idle', 'failed', 'cancelled', 'delegated_work_ended', 'running', 'pull_request_opened', 'pull_request_merged']);
 interface SubscriptionRow {
   id: string; revision: string; identity: string; settings: string; route: string; source: WebhookConnection['source'];
   last_test_at: number | null; last_test_outcome: AttemptOutcome | null; last_test_status_code: number | null;
@@ -120,9 +136,43 @@ function connection(row: SubscriptionRow): WebhookConnection {
   return {
     id: row.id, revision: row.revision, source: row.source, projects: settings.projects ?? [], hosts: settings.hosts ?? [], targets: settings.targets ?? [],
     jobs: settings.jobs ?? [], clients: settings.clients ?? [], events: settings.events, ownerClientId: settings.ownerClientId ?? null,
+    ...(settings.bindOwnerJobs === true ? { bindOwnerJobs: true } : {}),
     lastTest: row.last_test_at === null || row.last_test_outcome === null ? null
       : { at: new Date(row.last_test_at).toISOString(), outcome: row.last_test_outcome, statusCode: row.last_test_status_code },
   };
+}
+function listFiltersAllow(s: SubscriptionSettings, job: MatchJob): boolean {
+  return (!s.targets || s.targets.some((t) => t.host === job.hostId && t.projectId === job.t3ProjectId)) &&
+    (!s.projects || s.projects.includes(job.projectAlias)) && (!s.hosts || s.hosts.includes(job.hostId)) &&
+    (!s.jobs || s.jobs.includes(job.id)) && (!s.clients || s.clients.includes(job.clientId));
+}
+/** A job_events row joined with its job's matching fields, as the read-time count reads it. */
+function feedRow(e: Record<string, unknown>): { event: JobEvent; job: MatchJob } {
+  return {
+    event: { id: Number(e.id), jobId: String(e.job_id), type: String(e.type), fromState: e.from_state as JobEvent['fromState'],
+      toState: e.to_state as JobEvent['toState'], detail: e.detail === null ? {} : JSON.parse(String(e.detail)), createdAt: Number(e.created_at) },
+    job: { id: String(e.job_id), hostId: String(e.host_id), projectAlias: String(e.project_alias), t3ProjectId: e.t3_project_id as string | null,
+      clientId: String(e.client_id), origin: e.origin as Job['origin'] },
+  };
+}
+const ENDED_SQL = TERMINAL_STATES.map((state) => `'${state}'`).join(', ');
+/** SQL over a job `j`: no owner, or the job is open and the owner connection covers it for the event type (`ownerCoveredParams`). */
+const OWNER_COVERED_SQL = `(? IS NULL OR (j.state NOT IN (${ENDED_SQL}) AND (EXISTS (SELECT 1 FROM webhook_job_bindings b
+    WHERE b.subscription_id = ? AND b.revision = ? AND b.job_id = j.id AND ? IN (SELECT value FROM json_each(b.events)))
+  OR (? = 1 AND j.origin = 'gateway' AND NOT EXISTS (SELECT 1 FROM webhook_job_bindings b
+    WHERE b.subscription_id = ? AND b.revision = ? AND b.job_id = j.id)))))`;
+function ownerCoveredParams(s: SubscriptionSettings, row: { id: string; revision: string }, type: string): (string | number | null)[] {
+  return [s.ownerClientId ?? null, row.id, row.revision, type, s.bindOwnerJobs === true ? 1 : 0, row.id, row.revision];
+}
+/** The events a work_subscribe call saves for a job ([] to remove), refusing events outside the connection or an ended job. */
+function chosenEvents(s: SubscriptionSettings, events: WebhookEventType[] | undefined, remove: boolean, ended: boolean): WebhookEventType[] {
+  if (remove) return [];
+  const chosen = [...new Set(events ?? s.events)];
+  if (!chosen.length || chosen.some((event) => !s.events.includes(event))) {
+    throw new GatewayError('invalid_argument', 'Choose events permitted by the notification connection.');
+  }
+  if (ended) throw new GatewayError('job_state_conflict', 'This job has ended; no further notifications will be sent for it.');
+  return chosen;
 }
 function identityFor(settings: SubscriptionSettings, route: WebhookRoute): string {
   return createHash('sha256').update(JSON.stringify({ settings, route })).digest('hex');
@@ -133,6 +183,7 @@ export class WebhookStore {
   readonly #db: Database;
   readonly #clock: Clock;
   readonly #projects: GatewayConfig['projects'];
+  readonly #reportedUncovered = new Set<string>();
   constructor(db: Database, clock: Clock, projects: GatewayConfig['projects'] = []) {
     this.#db = db; this.#clock = clock; this.#projects = projects;
   }
@@ -166,8 +217,9 @@ export class WebhookStore {
         this.#db.prepare('DELETE FROM webhook_subscriptions WHERE id = ?').run(row.id);
       }
       for (const { settings, route, identity } of enabled) {
-        this.#db.prepare('INSERT OR IGNORE INTO webhook_subscriptions (id, revision, identity, settings, route) VALUES (?, ?, ?, ?, ?)')
+        const inserted = this.#db.prepare('INSERT OR IGNORE INTO webhook_subscriptions (id, revision, identity, settings, route) VALUES (?, ?, ?, ?, ?)')
           .run(settings.id, randomUUID(), identity, JSON.stringify(settings), JSON.stringify(route));
+        if (inserted.changes > 0 && settings.ownerClientId) this.#ensureHealth(settings.id);
       }
       this.#prune();
     });
@@ -268,28 +320,26 @@ export class WebhookStore {
       AND (? IS NULL OR j.id IN (SELECT value FROM json_each(?)))
       AND (? IS NULL OR EXISTS (SELECT 1 FROM json_each(?) t WHERE json_extract(t.value, '$.host') = j.host_id
         AND json_extract(t.value, '$.projectId') = j.t3_project_id))
-      AND (? IS NULL OR EXISTS (SELECT 1 FROM webhook_job_bindings b
-        WHERE b.subscription_id = ? AND b.revision = ? AND b.job_id = j.id
-        AND ? IN (SELECT value FROM json_each(b.events)))) LIMIT 1`)
+      AND ${OWNER_COVERED_SQL} LIMIT 1`)
       .get(payload.host, ...audience.flatMap(({ id, filter }) => [id, ...filter.params]),
         settings.clients ? 1 : null, JSON.stringify(settings.clients ?? []),
         settings.projects ? 1 : null, JSON.stringify(settings.projects ?? []),
         settings.jobs ? 1 : null, JSON.stringify(settings.jobs ?? []), settings.targets ? 1 : null, JSON.stringify(settings.targets ?? []),
-        settings.ownerClientId ?? null, subscription.id, subscription.revision, payload.type);
+        ...ownerCoveredParams(settings, subscription, payload.type));
   }
 
-  capture(event: JobEvent, job: Job, turnRunId: string | null = job.lastRunId): void {
+  /**
+   * Returns the owner connections that matched this event in everything but a subscription, each reported once per
+   * connection and job in this process, so the caller can log ids only.
+   */
+  capture(event: JobEvent, job: Job, turnRunId: string | null = job.lastRunId): string[] {
     const type = eventType(event);
-    if (!type) return;
+    if (!type) return [];
     const rows = this.#db.prepare('SELECT * FROM webhook_subscriptions').all() as unknown as SubscriptionRow[];
-    const matches = rows.filter((row) => {
-      const s = JSON.parse(row.settings) as SubscriptionSettings;
-      return this.#projectAllowed(s, job.hostId, job.projectAlias, job.t3ProjectId, job.clientId) && (!s.targets || s.targets.some((t) => t.host === job.hostId && t.projectId === job.t3ProjectId)) &&
-        s.events.includes(type) && (!s.projects || s.projects.includes(job.projectAlias)) && (!s.hosts || s.hosts.includes(job.hostId)) &&
-        (!s.jobs || s.jobs.includes(job.id)) && (!s.clients || s.clients.includes(job.clientId)) &&
-        (!s.ownerClientId || (s.ownerClientId === job.clientId && this.#bindingMatches(row, job.id, type)));
-    });
-    if (!matches.length) return;
+    const uncovered: string[] = [];
+    const ended = event.fromState !== null && isTerminal(event.fromState);
+    const matches = rows.filter((row) => this.#captures(row, type, job, ended, uncovered));
+    if (!matches.length) return uncovered;
     const turn = turnRunId === null ? undefined : this.#db.prepare('SELECT client_id FROM job_turns WHERE job_id = ? AND run_id = ?')
       .get(job.id, turnRunId) as { client_id: string } | undefined;
     const payload: WebhookPayload = {
@@ -333,6 +383,98 @@ export class WebhookStore {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`)
         .run(row.id, row.revision, payload.eventId, event.id, json, event.createdAt, event.createdAt + RETRY_WINDOW_MS, event.createdAt);
     }
+    return uncovered;
+  }
+
+  /**
+   * Whether a connection captures this event. An owner connection captures only a covered event of an open job (`ended`: the
+   * job had already ended before the event); a gateway job it skips for want of a subscription is reported once in `uncovered`.
+   */
+  #captures(row: SubscriptionRow, type: WebhookEventType, job: Job, ended: boolean, uncovered: string[]): boolean {
+    const s = JSON.parse(row.settings) as SubscriptionSettings;
+    if (!s.events.includes(type) || !this.#admits(s, job)) return false;
+    if (!s.ownerClientId) return true;
+    if (ended) return false;
+    if (this.#coveredEvents(row, s, job).includes(type)) return true;
+    const key = `${row.id}\n${job.id}`;
+    if (job.origin === 'gateway' && !this.#reportedUncovered.has(key)) {
+      if (this.#reportedUncovered.size >= MAX_REPORTED_UNCOVERED) this.#reportedUncovered.clear();
+      this.#reportedUncovered.add(key);
+      uncovered.push(row.id);
+    }
+    return false;
+  }
+
+  /** Every filter of a connection except its event list and an owner connection's job subscriptions. */
+  #admits(s: SubscriptionSettings, job: MatchJob): boolean {
+    return this.#projectAllowed(s, job.hostId, job.projectAlias, job.t3ProjectId, job.clientId) && listFiltersAllow(s, job) &&
+      (!s.ownerClientId || s.ownerClientId === job.clientId);
+  }
+
+  /** An owner connection's events for a job: its subscription's, else the connection's when it binds its owner's gateway jobs. */
+  #coveredEvents(row: SubscriptionRow, s: SubscriptionSettings, job: Pick<MatchJob, 'id' | 'origin'>): WebhookEventType[] {
+    const binding = this.#db.prepare('SELECT events FROM webhook_job_bindings WHERE subscription_id = ? AND revision = ? AND job_id = ?')
+      .get(row.id, row.revision, job.id);
+    if (binding) return JSON.parse(String(binding.events)) as WebhookEventType[];
+    return s.bindOwnerJobs === true && job.origin === 'gateway' ? s.events : [];
+  }
+
+  /** Called at the end of the transition that ends a job, after every event of that transition was captured. */
+  releaseJob(jobId: string): void {
+    this.#db.prepare('DELETE FROM webhook_job_bindings WHERE job_id = ?').run(jobId);
+  }
+
+  /**
+   * The owner connections the caller holds (Read on every host) and the job events each would send for this job, or
+   * undefined when the caller owns none. Only a job work_subscribe accepts gets entries: the caller's own open gateway job,
+   * within a connection's filters.
+   */
+  jobNotifications(caller: NotificationCaller, jobId: string): JobNotification[] | undefined {
+    const rows = (this.#db.prepare('SELECT * FROM webhook_subscriptions ORDER BY id').all() as unknown as SubscriptionRow[]).filter((row) => {
+      const s = JSON.parse(row.settings) as SubscriptionSettings;
+      return s.ownerClientId === caller.clientId && !!s.hosts?.length && s.hosts.every((host) => permits(caller.scopes, 'read', host));
+    });
+    if (!rows.length) return undefined;
+    const job = this.#matchJob(jobId);
+    if (!job || job.origin !== 'gateway' || job.clientId !== caller.clientId) return [];
+    return rows.flatMap((row) => {
+      const s = JSON.parse(row.settings) as SubscriptionSettings;
+      if (!this.#admits(s, job)) return [];
+      return [{ connectionId: row.id, events: this.#coveredEvents(row, s, job).filter((e) => s.events.includes(e) && JOB_EVENT_TYPES.has(e)) }];
+    });
+  }
+
+  /** An open job's matching fields; an ended job is covered by nothing. */
+  #matchJob(jobId: string): MatchJob | undefined {
+    const row = this.#db.prepare(`SELECT id AS job_id, host_id, project_alias, t3_project_id, client_id, origin, NULL AS detail
+      FROM jobs WHERE id = ? AND state NOT IN (${ENDED_SQL})`).get(jobId);
+    return row ? feedRow(row).job : undefined;
+  }
+
+  /**
+   * Read time only: owner gateway jobs with a recent event this owner connection would send by type and filters but did not
+   * capture when it happened (no archive entry at that position in this revision). Events at or below the revision's archive
+   * floor, and events after their job ended, are not judged.
+   */
+  #uncovered(row: SubscriptionRow): { jobs: number; lastAt: number | null } {
+    const s = JSON.parse(row.settings) as SubscriptionSettings;
+    if (!s.ownerClientId) return { jobs: 0, lastAt: null };
+    const events = this.#db.prepare(`SELECT e.id, e.job_id, e.type, e.from_state, e.to_state, e.detail, e.created_at,
+        j.host_id, j.project_alias, j.t3_project_id, j.client_id, j.origin
+      FROM job_events e JOIN jobs j ON j.id = e.job_id
+      WHERE e.id > (SELECT COALESCE(MAX(id), 0) - ? FROM job_events) AND e.created_at > ? AND j.client_id = ? AND j.origin = 'gateway'
+        AND e.id > COALESCE((SELECT archive_floor FROM webhook_health WHERE subscription_id = ?), 0)
+        AND (e.from_state IS NULL OR e.from_state NOT IN (${ENDED_SQL}))
+        AND NOT EXISTS (SELECT 1 FROM webhook_archive a WHERE a.subscription_id = ? AND a.revision = ? AND a.feed_sequence = e.id)`)
+      .all(UNCOVERED_SCAN_EVENTS, this.#clock() - UNCOVERED_WINDOW_MS, s.ownerClientId, row.id, row.id, row.revision);
+    const admitted = new Map<string, boolean>();
+    const missed = events.map(feedRow).filter(({ event, job }) => {
+      const type = eventType(event);
+      if (!type || !s.events.includes(type)) return false;
+      if (!admitted.has(job.id)) admitted.set(job.id, this.#admits(s, job));
+      return admitted.get(job.id)!;
+    });
+    return { jobs: new Set(missed.map(({ job }) => job.id)).size, lastAt: missed.length ? Math.max(...missed.map(({ event }) => event.createdAt)) : null };
   }
 
   /** Called inside CredentialAlerts' transaction. Host alerts have no job attribution or job-feed cursor. */
@@ -355,12 +497,11 @@ export class WebhookStore {
           AND (? IS NULL OR j.project_alias IN (SELECT value FROM json_each(?)))
           AND (? IS NULL OR EXISTS (SELECT 1 FROM json_each(?) t
             WHERE json_extract(t.value, '$.host') = j.host_id AND json_extract(t.value, '$.projectId') = j.t3_project_id))
-          AND (? IS NULL OR EXISTS (SELECT 1 FROM webhook_job_bindings b WHERE b.subscription_id = ? AND b.revision = ?
-            AND b.job_id = j.id AND ? IN (SELECT value FROM json_each(b.events)))) LIMIT 1`)
+          AND ${OWNER_COVERED_SQL} LIMIT 1`)
           .get(payload.host, s.ownerClientId ?? null, s.ownerClientId ?? null,
             s.jobs ? 1 : null, JSON.stringify(s.jobs ?? []), s.clients ? 1 : null, JSON.stringify(s.clients ?? []),
             s.projects ? 1 : null, JSON.stringify(s.projects ?? []), s.targets ? 1 : null, JSON.stringify(s.targets ?? []),
-            s.ownerClientId ?? null, row.id, row.revision, payload.type);
+            ...ownerCoveredParams(s, row, payload.type));
         if (!configuredMatch && !matches) continue;
       }
       this.#ensureHealth(row.id);
@@ -476,9 +617,11 @@ export class WebhookStore {
         FROM webhook_subscriptions s LEFT JOIN webhook_health h ON h.subscription_id = s.id WHERE s.id = ?`)
         .get(this.#clock() - ARCHIVE_RETENTION_MS, row.id)!;
       const iso = (value: unknown) => typeof value === 'number' ? new Date(value).toISOString() : null;
+      const uncovered = this.#uncovered(this.#row(row.id)!);
       return { id: row.id, health: { lastSuccessAt: iso(h.last_success_at), lastFailureAt: iso(h.last_failure_at),
         failureStreak: Number(h.failure_streak ?? 0), deadLettered: Number(h.dead_lettered ?? 0), pending: Number(h.pending),
-        overflowCount: Number(h.overflow_count), replayFloorCursor: String(h.archive_floor ?? 0), oldestReplayAt: iso(h.oldest) } };
+        overflowCount: Number(h.overflow_count), replayFloorCursor: String(h.archive_floor ?? 0), oldestReplayAt: iso(h.oldest),
+        uncoveredJobs: uncovered.jobs, lastUncoveredAt: iso(uncovered.lastAt) } };
     });
   }
 
@@ -491,38 +634,64 @@ export class WebhookStore {
       jobs: row.jobs.filter((id) => this.#allowedJob(caller.clientId, id)),
       healthAvailable: this.#access(caller.clientId) === undefined,
       health: this.#access(caller.clientId) === undefined ? this.health(row.id)[0]!.health :
-        { lastSuccessAt: null, lastFailureAt: null, failureStreak: 0, deadLettered: 0, pending: 0, overflowCount: 0, replayFloorCursor: '0', oldestReplayAt: null },
+        { lastSuccessAt: null, lastFailureAt: null, failureStreak: 0, deadLettered: 0, pending: 0, overflowCount: 0, replayFloorCursor: '0', oldestReplayAt: null,
+          uncoveredJobs: 0, lastUncoveredAt: null },
       subscriptions: this.#db.prepare('SELECT job_id AS jobId, events FROM webhook_job_bindings WHERE subscription_id = ? AND revision = ? ORDER BY job_id LIMIT ?')
         .all(row.id, row.revision, MAX_JOB_BINDINGS).filter((b) => this.#allowedJob(caller.clientId, String(b.jobId))).map((b) => ({ jobId: String(b.jobId), events: JSON.parse(String(b.events)) as WebhookEventType[] })),
     }));
   }
 
-  subscribe(caller: NotificationCaller, id: string, jobId: string, events?: WebhookEventType[], remove = false): void {
-    transaction(this.#db, () => {
-      const row = this.#owned(caller, id);
-      const settings = JSON.parse(row.settings) as SubscriptionSettings;
-      // Authorize in SQL, before parsing a stored job or revealing any other client's job.
-      const hosts = settings.hosts!;
-      const job = this.#db.prepare(`SELECT id, project_alias, t3_project_id, host_id FROM jobs WHERE id = ? AND client_id = ?
-        AND origin = 'gateway' AND host_id IN (${hosts.map(() => '?').join(',')})`).get(jobId, caller.clientId, ...hosts);
-      if (job && !this.#allowedJob(caller.clientId, jobId)) projectDenied();
-      if (!job || (settings.jobs && !settings.jobs.includes(jobId)) || (settings.clients && !settings.clients.includes(caller.clientId)) ||
-        (settings.projects && !settings.projects.includes(String(job.project_alias))) ||
-        (settings.targets && !settings.targets.some((t) => t.host === job.host_id && t.projectId === job.t3_project_id))) notFound();
-      if (remove) {
+  /**
+   * Saves, narrows or removes a job subscription. On a connection that binds its owner's jobs, removal is a stored opt-out.
+   * Without that setting, a full connection gives up the subscription of its least recently active idle job (returned).
+   */
+  subscribe(caller: NotificationCaller, id: string, jobId: string, events?: WebhookEventType[], remove = false): { evictedJobId: string | null } {
+    return transaction(this.#db, () => {
+      const { row, settings, ended } = this.#ownedJob(caller, id, jobId);
+      const chosen = chosenEvents(settings, events, remove, ended);
+      const defaultCovered = settings.bindOwnerJobs === true && chosen.length === new Set(settings.events).size;
+      if (ended || (remove && settings.bindOwnerJobs !== true) || defaultCovered) {
         this.#db.prepare('DELETE FROM webhook_job_bindings WHERE subscription_id = ? AND revision = ? AND job_id = ?').run(id, row.revision, jobId);
-        return;
-      }
-      const chosen = [...new Set(events ?? settings.events)];
-      if (!chosen.length || chosen.some((event) => !settings.events.includes(event))) {
-        throw new GatewayError('invalid_argument', 'Choose events permitted by the notification connection.');
+        return { evictedJobId: null };
       }
       const existing = this.#db.prepare('SELECT 1 FROM webhook_job_bindings WHERE subscription_id = ? AND revision = ? AND job_id = ?').get(id, row.revision, jobId);
-      const count = this.#db.prepare('SELECT COUNT(*) AS n FROM webhook_job_bindings WHERE subscription_id = ?').get(id)!;
-      if (!existing && Number(count.n) >= MAX_JOB_BINDINGS) throw new GatewayError('invalid_argument', 'Notification job subscription limit reached.');
+      const evictedJobId = existing ? null : this.#makeRoom(row, settings);
       this.#db.prepare(`INSERT INTO webhook_job_bindings (subscription_id, revision, job_id, events) VALUES (?, ?, ?, ?)
         ON CONFLICT(subscription_id, revision, job_id) DO UPDATE SET events = excluded.events`).run(id, row.revision, jobId, JSON.stringify(chosen));
+      return { evictedJobId };
     });
+  }
+
+  /** The caller's own connection and gateway job, authorized in SQL before a stored job is parsed or another client's job is revealed. */
+  #ownedJob(caller: NotificationCaller, id: string, jobId: string): { row: SubscriptionRow; settings: SubscriptionSettings; ended: boolean } {
+    const row = this.#owned(caller, id);
+    const settings = JSON.parse(row.settings) as SubscriptionSettings;
+    const hosts = settings.hosts!;
+    const job = this.#db.prepare(`SELECT id, project_alias, t3_project_id, host_id, state FROM jobs WHERE id = ? AND client_id = ?
+      AND origin = 'gateway' AND host_id IN (${hosts.map(() => '?').join(',')})`).get(jobId, caller.clientId, ...hosts);
+    if (job && !this.#allowedJob(caller.clientId, jobId)) projectDenied();
+    if (!job || !listFiltersAllow(settings, { id: jobId, hostId: String(job.host_id), projectAlias: String(job.project_alias),
+      t3ProjectId: job.t3_project_id as string | null, clientId: caller.clientId, origin: 'gateway' })) notFound();
+    return { row, settings, ended: isTerminal(job.state as Job['state']) };
+  }
+
+  /**
+   * Below the cap nothing is evicted. At it, only a connection without bindOwnerJobs gives up its least recently active idle
+   * job that waits on no delegated work and that the owner may still see.
+   */
+  #makeRoom(row: SubscriptionRow, settings: SubscriptionSettings): string | null {
+    const count = this.#db.prepare('SELECT COUNT(*) AS n FROM webhook_job_bindings WHERE subscription_id = ?').get(row.id)!;
+    if (Number(count.n) < MAX_JOB_BINDINGS) return null;
+    const visible = projectFilter(this.#access(settings.ownerClientId!), 'j');
+    const oldest = settings.bindOwnerJobs === true ? undefined : this.#db.prepare(`SELECT b.job_id FROM webhook_job_bindings b JOIN jobs j ON j.id = b.job_id
+      WHERE b.subscription_id = ? AND b.revision = ? AND j.state = 'idle' AND j.delegated_work = '[]' AND j.delegated_untracked = 0
+        AND (${visible.sql})
+      ORDER BY MAX(COALESCE(j.latest_activity_at, 0), COALESCE(j.state_changed_at, 0), j.created_at), j.id LIMIT 1`)
+      .get(row.id, row.revision, ...visible.params);
+    if (!oldest) throw new GatewayError('invalid_argument', 'Notification job subscription limit reached.');
+    const evicted = String(oldest.job_id);
+    this.#db.prepare('DELETE FROM webhook_job_bindings WHERE subscription_id = ? AND revision = ? AND job_id = ?').run(row.id, row.revision, evicted);
+    return evicted;
   }
 
   replayOwned(caller: NotificationCaller, id: string, input: ReplayInput): ReplayResult {
@@ -597,12 +766,6 @@ export class WebhookStore {
     if (settings.ownerClientId !== caller.clientId || !settings.hosts?.length ||
       !settings.hosts.every((host) => permits(caller.scopes, 'operate', host))) notFound();
     return row;
-  }
-
-  #bindingMatches(row: SubscriptionRow, jobId: string, type: WebhookEventType): boolean {
-    const binding = this.#db.prepare('SELECT events FROM webhook_job_bindings WHERE subscription_id = ? AND revision = ? AND job_id = ?')
-      .get(row.id, row.revision, jobId);
-    return !!binding && (JSON.parse(String(binding.events)) as WebhookEventType[]).includes(type);
   }
 
   #ensureHealth(id: string, floor?: number): void {
