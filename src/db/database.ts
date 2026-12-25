@@ -100,7 +100,8 @@ export function openDatabase(path: string): Database {
   }
   db.exec('PRAGMA busy_timeout = 5000');
   db.exec('PRAGMA journal_mode = WAL');
-  db.exec('PRAGMA synchronous = NORMAL');
+  // An agent is told a job exists, and T3 launches it, right after the commit: a power cut must not undo either.
+  db.exec('PRAGMA synchronous = FULL');
   db.exec('PRAGMA foreign_keys = ON');
   migrate(db);
   return db;

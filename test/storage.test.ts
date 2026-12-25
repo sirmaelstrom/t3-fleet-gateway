@@ -737,6 +737,13 @@ describe('job store', () => {
   });
 });
 
+test('commits reach the disk before anyone is told about them', (t) => {
+  const db = openDatabase(join(tempDir(t), 'gateway.db'));
+  t.after(() => db.close());
+  // 2 is FULL. NORMAL (1) lets a power cut undo a launch already sent to T3, which then runs twice.
+  assert.equal((db.prepare('PRAGMA synchronous').get() as { synchronous: number }).synchronous, 2);
+});
+
 test('migration 13 preserves populated version 12 jobs and adds unknown PR snapshots', (t) => {
   const path = join(tempDir(t), 'pr-migration.db');
   const db = new DatabaseSync(path);
